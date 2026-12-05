@@ -20,6 +20,12 @@ pub struct CpuReport {
     pub threads: u32,
     pub vector: String,
     pub frequency_mhz: u64,
+    /// Jumlah NUMA node (0 = tidak diketahui)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub numa_nodes: Option<u32>,
+    /// Jumlah socket CPU (0 = tidak diketahui)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sockets: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -34,6 +40,12 @@ pub struct CacheLevel {
 pub struct MemoryReport {
     pub capacity_bytes: u64,
     pub channels: u32,
+    /// Kecepatan memori dalam MHz (0 = tidak diketahui)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed_mhz: Option<u64>,
+    /// Tipe memori (DDR4/DDR5/LPDDR4 dll, kosong = tidak diketahui)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory_type: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

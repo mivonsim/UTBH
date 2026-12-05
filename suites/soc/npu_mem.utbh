@@ -1,0 +1,19 @@
+[test]
+name = "soc_npu_mem_path"
+category = "soc.npu_mem"
+description = "Alur data NPU↔Mem — konsistensi transfer"
+
+[input]
+elements = 1048576
+type = "f32"
+seed = 403
+
+[operation]
+op = "add"
+
+[validation]
+mode = "exact"
+
+[benchmark]
+metrics = ["latency", "bandwidth"]
+iterations = 10

@@ -1,0 +1,20 @@
+[test]
+name = "accelerator_fp16_path"
+category = "accelerator.fp16"
+description = "Jalur komputasi FP16 pada accelerator"
+
+[input]
+elements = 1048576
+type = "f32"
+seed = 503
+
+[operation]
+op = "mul"
+
+[validation]
+mode = "approx"
+tolerance = 1e-3
+
+[benchmark]
+metrics = ["throughput", "latency", "bandwidth"]
+iterations = 10

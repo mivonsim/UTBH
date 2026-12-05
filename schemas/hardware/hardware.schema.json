@@ -17,7 +17,9 @@
         "cores": { "type": "integer", "minimum": 1 },
         "threads": { "type": "integer", "minimum": 1 },
         "vector": { "type": "string", "examples": ["AVX2", "NEON/ASIMD", "RVV", "none"] },
-        "frequency_mhz": { "type": "integer", "minimum": 0 }
+        "frequency_mhz": { "type": "integer", "minimum": 0 },
+        "numa_nodes": { "type": ["integer", "null"], "minimum": 0 },
+        "sockets": { "type": ["integer", "null"], "minimum": 0 }
       }
     },
     "cache": {
@@ -39,7 +41,9 @@
       "additionalProperties": false,
       "properties": {
         "capacity_bytes": { "type": "integer", "minimum": 0 },
-        "channels": { "type": "integer", "minimum": 0, "description": "0 = tidak diketahui" }
+        "channels": { "type": "integer", "minimum": 0, "description": "0 = tidak diketahui" },
+        "speed_mhz": { "type": ["integer", "null"], "minimum": 0 },
+        "memory_type": { "type": ["string", "null"] }
       }
     },
     "gpu": {

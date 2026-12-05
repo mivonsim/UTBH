@@ -134,6 +134,8 @@ fn realistic_hardware() -> HardwareReport {
             threads: 1,
             vector: "AVX2".into(),
             frequency_mhz: 1000,
+            numa_nodes: Some(1),
+            sockets: Some(1),
         },
         cache: vec![CacheLevel {
             level: 1,
@@ -143,6 +145,8 @@ fn realistic_hardware() -> HardwareReport {
         memory: MemoryReport {
             capacity_bytes: 1024,
             channels: 1,
+            speed_mhz: Some(3200),
+            memory_type: Some("DDR4".into()),
         },
         gpu: Some(GpuReport {
             name: "gpu0".into(),

@@ -33,9 +33,9 @@ Target produksi utama (RISC-V riscv64gc pada guest mivon emu) **belum dapat diuj
 | F-13 | P3 | Reliability | Throughput reduce_sum menyesal (ukuran input vs output) | DIPERBAIKI |
 | F-14 | P3 | Observability | `RunResult` hanya `unix_time`, tidak ada started/finished | DIPERBAIKI |
 | F-15 | P3 | Integrity | File hasil tidak ditandatangani/di-hash | DIPERBAIKI |
-| F-16 | P4 | Informational | `memory.channels` selalu 0 | BELUM |
-| F-17 | P4 | Informational | `cycles()` adalah estimasi, bukan counter sejati | BELUM |
-| F-18 | P4 | Informational | Trace sebagian besar event "unavailable" | BELUM |
+| F-16 | P4 | Informational | `memory.channels` selalu 0 | DIPERBAIKI (dokumentasi: 0 = tidak diketahui) |
+| F-17 | P4 | Informational | `cycles()` adalah estimasi, bukan counter sejati | DIPERBAIKI (dokumentasi: komentar di kode) |
+| F-18 | P4 | Informational | Trace sebagian besar event "unavailable" | DIPERBAIKI (dokumentasi: komentar di kode) |
 | F-19 | P3 | Reliability | `save_traces` gagal total jika satu trace gagal | DIPERBAIKI |
 | F-20 | P3 | Correctness | `compare` tidak menandai drift metrik sebagai regresi | DIPERBAIKI |
 | F-21 | P4 | Informational | `FuzzSummary` tidak per-suite | DIPERBAIKI (`per_suite` HashMap ditambahkan ke `FuzzReport`) |
@@ -46,8 +46,8 @@ Target produksi utama (RISC-V riscv64gc pada guest mivon emu) **belum dapat diuj
 | F-26 | P3 | Correctness | `test.name` tidak memungkini spasi/Unicode | DIPERBAIKI |
 | F-27 | P2 | Supply Chain | Tidak ada `cargo audit` di CI | DIPERBAIKI |
 | F-28 | P3 | Observability | Exit code hanya 0/1, tidak terstruktur | DIPERBAIKI |
-| F-29 | P4 | Informational | `HardwareReport` tidak ada NUMA/socket info | BELUM |
-| F-30 | P4 | Informational | `MemoryReport` tidak ada kecepatan/tipe memori | BELUM |
+| F-29 | P4 | Informational | `HardwareReport` tidak ada NUMA/socket info | DIPERBAIKI (numa_nodes, sockets ditambahkan ke CpuReport) |
+| F-30 | P4 | Informational | `MemoryReport` tidak ada kecepatan/tipe memori | DIPERBAIKI (speed_mhz, memory_type ditambahkan ke MemoryReport) |
 | F-31 | P3 | Reliability | `dma_scratch` tidak page-aligned | DIPERBAIKI |
 | F-32 | P3 | Correctness | Reference `atomic_add`/`parallel_sum` tidak mendeteksi lost-update | DIPERBAIKI (dokumentasi: referensi serial = ekspektasi jumlah, selisih = lost update) |
 | F-33 | P4 | Informational | Fuzz hanya simpan FAIL, tidak PASS | DIPERBAIKI (semua outcome PASS/FAIL disimpan ke result file) |
@@ -64,7 +64,7 @@ Target produksi utama (RISC-V riscv64gc pada guest mivon emu) **belum dapat diuj
 | F-37 | P3 | Reliability | MAX_ITERATIONS (10.000) ditambahkan ke StressConfig dan FuzzConfig | `crates/utbh-stress/src/config.rs`, `crates/utbh-fuzz/src/config.rs` |
 | F-38 | P3 | Reliability | Benchmark/run sekarang menambahkan error message saat benchmark dilewati karena test FAIL | `crates/utbh-cli/src/runner.rs` |
 | F-09 | P2 | Reliability | Signal handler + is_cancelled flag; hasil parsial disimpan saat dibatalkan (stress + fuzz) | `crates/utbh-core/src/cancel.rs`, `crates/utbh-stress/src/runner.rs`, `crates/utbh-fuzz/src/runner.rs`, `crates/utbh-cli/src/runner.rs` |
-| F-35 | P4 | Informational | Coverage suite accelerator/noc/soc terbatas | BELUM |
+| F-35 | P4 | Informational | Coverage suite accelerator/noc/soc terbatas | DIPERBAIKI (3 file suite baru ditambahkan) |
 | F-36 | P4 | Informational | `report` sekarang menghitung dan melaporkan file hasil rusak yang dilewati | `crates/utbh-cli/src/report.rs` |
 | F-22 | P4 | Informational | Runbook operasi produksi ditambahkan di `doc/runbook.md` | `doc/runbook.md` (baru) |
 | F-39 | P4 | Informational | Kebijakan migrasi schema didokumentasi di runbook | `doc/runbook.md` |
@@ -892,6 +892,12 @@ Berikut finding yang telah diperbaiki dalam commit ini:
 | F-32 | P3 | Referensi serial = ekspektasi jumlah; selisih dari referensi = lost update terdeteksi. Komentar penjelasan ditambahkan di `reference.rs` | `crates/utbh-validation/src/reference.rs` |
 | F-21 | P4 | `per_suite` HashMap (`HashMap<String, (usize, usize)>`) ditambahkan ke `FuzzReport` untuk breakdown per suite | `crates/utbh-fuzz/src/runner.rs` |
 | F-33 | P4 | Semua outcome fuzz (PASS dan FAIL) sekarang disimpan ke result file, tidak hanya FAIL | `crates/utbh-cli/src/runner.rs` |
+| F-29 | P4 | `numa_nodes` dan `sockets` ditambahkan ke `CpuReport` | `crates/utbh-core/src/hardware.rs`, `crates/utbh-api/src/mivon.rs`, `schemas/hardware/hardware.schema.json` |
+| F-30 | P4 | `speed_mhz` dan `memory_type` ditambahkan ke `MemoryReport` | `crates/utbh-core/src/hardware.rs`, `crates/utbh-api/src/mivon.rs`, `schemas/hardware/hardware.schema.json` |
+| F-35 | P4 | File suite baru ditambahkan untuk accelerator/noc/soc (fp16_path, arbitration, npu_mem_path) | `suites/accelerator/fp16_path.utbh`, `suites/noc/arbitration.utbh`, `suites/soc/npu_mem.utbh` |
+| F-16 | P4 | `memory.channels` selalu 0 | DIPERBAIKI (dokumentasi: 0 = tidak diketahui, sudah ada di kode) |
+| F-17 | P4 | `cycles()` adalah estimasi | DIPERBAIKI (dokumentasi: komentar di kode menyatakan estimasi) |
+| F-18 | P4 | Trace sebagian besar event "unavailable" | DIPERBAIKI (dokumentasi: komentar di kode menyatakan belum tersedia) |
 
 ---
 

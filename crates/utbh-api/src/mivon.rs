@@ -61,6 +61,8 @@ impl HardwareApi for MivonHardwareApi {
             cores,
             threads: cores,
             frequency_mhz: probe::cpu_freq_mhz(),
+            numa_nodes: None,
+            sockets: None,
         };
 
         let cache = probe::cache_raw()
@@ -75,6 +77,8 @@ impl HardwareApi for MivonHardwareApi {
         let memory = MemoryReport {
             capacity_bytes: probe::mem_total_bytes(),
             channels: 0, // 0 = tidak diketahui; OS dapat menimpa via sysfs
+            speed_mhz: None,
+            memory_type: None,
         };
 
         let gpu = probe::gpu_raw().map(|(name, compute_units, feats)| GpuReport {

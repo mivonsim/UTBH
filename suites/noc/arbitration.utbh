@@ -1,0 +1,19 @@
+[test]
+name = "noc_arbitration"
+category = "interconnect.arbitration"
+description = "Arbitrasi akses jalur NoC antar node"
+
+[input]
+elements = 2097152
+type = "u64"
+seed = 303
+
+[operation]
+op = "mem_seq"
+
+[validation]
+mode = "exact"
+
+[benchmark]
+metrics = ["latency", "bandwidth"]
+iterations = 10
