@@ -408,7 +408,7 @@ fn phase3_benchmark_reports_separate_metrics() {
     let names: Vec<&str> = metrics.iter().filter_map(|m| m["name"].as_str()).collect();
     // Harus ada beberapa metrik terpisah, bukan satu skor tunggal.
     assert!(names.len() >= 2, "harus multi-metrik, dapat: {:?}", names);
-    assert!(!names.iter().any(|n| *n == "score"), "tidak boleh ada skor tunggal");
+    assert!(!names.contains(&"score"), "tidak boleh ada skor tunggal");
 }
 
 #[test]
@@ -465,10 +465,10 @@ fn phase4_result_file_is_schema_valid() {
     assert_eq!(results.len(), 1);
     let run = load_result(&results[0]);
     assert_eq!(run["schema_version"], 1);
-    assert!(run["run_id"].as_str().unwrap().len() > 0);
+    assert!(!run["run_id"].as_str().unwrap().is_empty());
     assert!(run["unix_time"].as_u64().unwrap() > 0);
-    assert!(run["kind"].as_str().unwrap().len() > 0);
-    assert!(run["suite"].as_str().unwrap().len() > 0);
+    assert!(!run["kind"].as_str().unwrap().is_empty());
+    assert!(!run["suite"].as_str().unwrap().is_empty());
     assert!(run["hardware"].is_object());
     assert!(run["outcomes"].is_array());
 }

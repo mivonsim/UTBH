@@ -402,6 +402,22 @@ fn suite_label(suites: &[String]) -> String {
     }
 }
 
+/// Sanitasi komponen path untuk mencegah path traversal.
+///
+/// Hanya izinkan alfanumerik ASCII, `-`, dan `_`. Semua karakter lain
+/// (termasuk `/`, `\`, `.`, `..`) diganti dengan `_`.
+fn safe_path_component(s: &str) -> String {
+    s.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
+
 /// Tulis trace untuk setiap outcome FAIL (Layer 7).
 #[allow(clippy::too_many_arguments)]
 fn save_traces(
@@ -411,8 +427,9 @@ fn save_traces(
     results_dir: &Path,
     run_id: &str,
 ) -> Result<(), String> {
+    let safe_run_id = safe_path_component(run_id);
     for (def, outcome) in defs.iter().zip(outcomes.iter()) {
-        if let Some(t) = utbh_trace::from_failure(def, outcome, api, run_id) {
+        if let Some(t) = utbh_trace::from_failure(def, outcome, api, &safe_run_id) {
             match utbh_trace::save(&t, results_dir) {
                 Ok(p) => println!("trace → {}", p.display()),
                 Err(e) => {
@@ -439,7 +456,7 @@ fn save_run(
         run_id: run_id.to_string(),
         unix_time: utbh_core::now_unix(),
         kind: kind.to_string(),
-        suite: suite.to_string(),
+        suite: safe_path_component(suite),
         hardware: discovery.report,
         outcomes: outcomes.to_vec(),
         fuzz,

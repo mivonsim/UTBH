@@ -2,20 +2,31 @@
 
 use crate::compare::compare;
 use crate::reference::reference;
-use utbh_core::{Data, TestDef, ValidationInfo};
-use utbh_workload::execute;
+use utbh_core::{Data, Inputs, TestDef, ValidationInfo, inputs};
+use utbh_workload::execute_inputs;
 
 /// Validasi satu test definition → info PASS/FAIL.
+///
+/// Input digenerate sekali dan dibagikan antara execution dan reference agar
+/// kedua jalur memakai data yang sama, tapi algoritma berbeda.
 pub fn validate(def: &TestDef) -> Result<ValidationInfo, String> {
-    let exec = execute(def)?;
-    validate_output(def, &exec.data)
+    let inp = inputs(def);
+    let exec = execute_inputs(def, &inp)?;
+    validate_output(def, &exec.data, &inp)
 }
 
 /// Validasi hasil eksekusi yang sudah ada terhadap reference.
 ///
+/// `inp` adalah input yang sudah digenerate sekali dan dibagikan dengan
+/// execution, sehingga reference tidak perlu memanggil `inputs(def)` ulang.
+///
 /// Dipakai stress agar region pengukuran latency hanya berisi workload —
 /// bukan generate input + eksekusi reference.
-pub fn validate_output(def: &TestDef, exec: &Data) -> Result<ValidationInfo, String> {
+pub fn validate_output(
+    def: &TestDef,
+    exec: &Data,
+    inp: &Inputs,
+) -> Result<ValidationInfo, String> {
     let mode = def.validation.mode.as_str();
 
     match mode {
@@ -37,7 +48,7 @@ pub fn validate_output(def: &TestDef, exec: &Data) -> Result<ValidationInfo, Str
         }
     }
 
-    let reference = reference(def)?;
+    let reference = reference(def, inp)?;
     let tol = def
         .validation
         .tolerance
@@ -97,8 +108,9 @@ mode = "{}"
     #[test]
     fn validate_output_agrees_with_validate() {
         let d = def("exact");
-        let exec = utbh_workload::execute(&d).unwrap();
-        let v = validate_output(&d, &exec.data).unwrap();
+        let inp = inputs(&d);
+        let exec = utbh_workload::execute_inputs(&d, &inp).unwrap();
+        let v = validate_output(&d, &exec.data, &inp).unwrap();
         assert!(v.matched);
         assert_eq!(v.mismatches, 0);
     }

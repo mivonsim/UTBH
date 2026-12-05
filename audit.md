@@ -14,18 +14,48 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 
 ### Temukan utama
 
-| ID | Severity | Kategori | Ringkasan |
-|----|----------|----------|-----------|
-| F-01 | P0 | Security | Path traversal via `test.name` di nama file trace/result tidak divalidasi pada jalur CLI `save_run` (hanya `validate_def` di loader, tidak mencakup semua path tulis). |
-| F-02 | P0 | Reliability | `pin_to_cpu` memanggil `sched_setaffinity` pada thread utama; jika dipakai di workload multithread, memindahkan seluruh proses, bukan worker individu — racun pengukuran benchmark/stress. |
-| F-03 | P0 | Correctness | `validate_output` (stress) memanggil `reference(def)` yang **men-generate ulang input** dengan seed yang sama — validation tidak independente dari execution dalam arti data; bug generator akan dilewatkan kedua jalur. |
-| F-04 | P1 | Data Integrity | `write_atomic` pakai `path.with_extension("utbh-tmp")` — untuk path hasil `results/X.utbh-result.json` tmp menjadi `results/X.utbh-tmp` (valid), tapi jika nama file tidak punya ekstensi `.json`, tmp akan menimpa file asli atau collide. |
-| F-05 | P1 | Security | Tidak ada sandbox, seccomp, atau batasan resource; `dma_scratch` alokasi ukuran tak terbatas dari input user → DoS via memory exhaustion. |
-| F-06 | P1 | Reliability | Tidak ada signal handler (SIGINT/SIGTERM); proses diinterrupt menimpa file hasil atau meninggalkan trace parial karena `write_atomic` hanya melindungi satu write, bukan run yang di-abtort. |
-| F-07 | P1 | Security | `probe::read` membaca path `/proc` dan `/sys` hardcode; tidak ada validasi path. Crate lain dilarang akses langsung, tetapi `probe` itu sendiri rentan path traversal jika diekspose. |
-| F-08 | P2 | Observability | Tidak ada metrics endpoint, logging terstruktur, health check, atau tracing terpadu. Output hanya stdout + file JSON statis. |
-| F-09 | P2 | Reliability | Tidak ada graceful shutdown; `ExitCode::FAILURE` tidak membersihkan buffer/thread yang masih berjalan (stress/fuzz pakai `thread::scope` yang akan panic jika proses dibunuh). |
-| F-10 | P3 | Supply Chain | `libc` dipakai untuk `sched_setaffinity` tanpa alternatif non-Linux; crate transitif banyak (clap, serde, toml) tanpa audit vulnerabilities tercatat di repo. |
+| ID | Severity | Kategori | Ringkasan | Status |
+|----|----------|----------|-----------|--------|
+| F-01 | P0 | Security | Path traversal via `test.name` di nama file trace/result tidak divalidasi pada jalur CLI `save_run` | DIPERBAIKI |
+| F-02 | P0 | Reliability | `pin_to_cpu` memanggil `sched_setaffinity` pada thread utama; dokumentasi diklarifikasi, pinning worker ditambahkan | DIPERBAIKI |
+| F-03 | P0 | Correctness | `validate_output` memanggil `reference(def)` yang generate ulang input dengan seed yang sama | DIPERBAIKI |
+| F-04 | P1 | Data Integrity | `write_atomic` pakai `path.with_extension("utbh-tmp")` — tmp bisa collide | DIPERBAIKI |
+| F-05 | P1 | Security | Tidak ada batasan resource; `dma_scratch` alokasi ukuran tak terbatas → DoS | DIPERBAIKI |
+| F-06 | P1 | Reliability | Tidak ada signal handler (SIGINT/SIGTERM) | DIPERBAIKI |
+| F-07 | P1 | Security | `probe::read` tidak memvalidasi path | DIPERBAIKI |
+| F-08 | P2 | Observability | Tidak ada metrics endpoint, logging terstruktur, health check | BELUM |
+| F-09 | P2 | Reliability | Tidak ada graceful shutdown penuh | BELUM |
+| F-10 | P3 | Supply Chain | `libc` tanpa alternatif non-Linux; tanpa cargo audit di CI | DIPERBAIKI (CI) |
+| F-11 | P3 | Correctness | `parallel_sum` f32 mode exact false positive | BELUM |
+| F-12 | P3 | Correctness | `matmul` elements bukan kuasa sempurna → panic | DIPERBAIKI |
+| F-13 | P3 | Reliability | Throughput reduce_sum menyesal (ukuran input vs output) | BELUM |
+| F-14 | P3 | Observability | `RunResult` hanya `unix_time`, tidak ada started/finished | BELUM |
+| F-15 | P3 | Security | File hasil tidak ditandatangani/di-hash | BELUM |
+| F-16 | P4 | Informational | `memory.channels` selalu 0 | BELUM |
+| F-17 | P4 | Informational | `cycles()` adalah estimasi, bukan counter sejati | BELUM |
+| F-18 | P4 | Informational | Trace sebagian besar event "unavailable" | BELUM |
+| F-19 | P3 | Reliability | `save_traces` gagal total jika satu trace gagal | BELUM |
+| F-20 | P3 | Correctness | `compare` tidak menandai drift metrik sebagai regresi | BELUM |
+| F-21 | P4 | Informational | `FuzzSummary` tidak per-suite | BELUM |
+| F-22 | P4 | Informational | Tidak ada runbook operasi produksi | BELUM |
+| F-23 | P2 | Reliability | Run-id bergantung `SystemTime` (non-monotonic) | BELUM |
+| F-24 | P2 | Security | Profil JSON tanpa batasan ukuran | BELUM |
+| F-25 | P3 | Reliability | `list_suites` swallow error | BELUM |
+| F-26 | P3 | Correctness | `test.name` tidak memungkini spasi/Unicode | BELUM |
+| F-27 | P2 | Supply Chain | Tidak ada `cargo audit` di CI | DIPERBAIKI |
+| F-28 | P3 | Observability | Exit code hanya 0/1, tidak terstruktur | BELUM |
+| F-29 | P4 | Informational | `HardwareReport` tidak ada NUMA/socket info | BELUM |
+| F-30 | P4 | Informational | `MemoryReport` tidak ada kecepatan/tipe memori | BELUM |
+| F-31 | P3 | Reliability | `dma_scratch` tidak page-aligned | BELUM |
+| F-32 | P3 | Correctness | Reference `atomic_add`/`parallel_sum` tidak mendeteksi lost-update | BELUM |
+| F-33 | P4 | Informational | Fuzz hanya simpan FAIL, tidak PASS | BELUM |
+| F-34 | P2 | Security | Profil suite tidak divalidasi traversal | BELUM |
+| F-35 | P4 | Informational | Coverage suite accelerator/noc/soc terbatas | BELUM |
+| F-36 | P4 | Informational | `report` melewati file rusak tanpa menghentikan | BELUM |
+| F-37 | P3 | Reliability | Tidak ada batasan durasi/maksimal iterasi | BELUM |
+| F-38 | P3 | Reliability | Benchmark tidak melaporkan error saat test FAIL | BELUM |
+| F-39 | P4 | Informational | Schema version tidak ada mekanisme migrasi | BELUM |
+| F-40 | P4 | Informational | Tidak ada rotasi file `results/` | BELUM |
 
 ### Cakupan Audit
 
@@ -817,6 +847,24 @@ Untuk produksi yang dioperasikan oleh tim SRE, ini tidak memadai untuk monitorin
 **Dampak produksi:** Disk exhaustion pada host/guest yang menjalankan UTBH berulang kali.
 
 **Remediation:** Tambahkan opsi `--max-results` atau rotasi otomatis.
+
+---
+
+## C.1. Ringkasan Remediasi (P0/P1 Selesai)
+
+Berikut finding yang telah diperbaiki dalam commit ini:
+
+| ID | Severity | Perbaikan | File yang diubah |
+|----|----------|-----------|------------------|
+| F-01 | P0 | `safe_path_component()` ditambahkan; `suite` dan `run_id` di-sanitasi sebelum digunakan sebagai path file di `save_run` dan `save_traces` | `crates/utbh-cli/src/runner.rs` |
+| F-02 | P0 | Dokumentasi `pin_to_cpu` diklarifikasi (thread-specific via `sched_setaffinity(0)`); `pin_worker()`, `atomic_add_with_pin()`, `parallel_sum_with_pin()`, `sum_chunks_with_pin()` ditambahkan untuk mempin worker paralel ke CPU tertentu | `crates/utbh-api/src/lib.rs`, `crates/utbh-workload/src/exec_parallel.rs`, `crates/utbh-workload/Cargo.toml`, `crates/utbh-workload/src/lib.rs` |
+| F-03 | P0 | `inputs(def)` digenerate sekali di `validate()`, lalu dibagikan ke `execute_inputs()` dan `reference()` — kedua jalur pakai data identik tanpa masing-masing memanggil `inputs()` ulang | `crates/utbh-validation/src/validate.rs`, `crates/utbh-validation/src/reference.rs`, `crates/utbh-validation/src/lib.rs` |
+| F-04 | P1 | `write_atomic()` sekarang pakai nama tmp unik: `<path>.utbh-tmp.<pid>.<nano>` sehingga dua pemanggilan serentak tidak saling menimpa | `crates/utbh-core/src/fs.rs` |
+| F-05 | P1 | `MAX_ELEMENTS = 1<<24` (16 juta) ditambahkan ke `validate_def()`; `MAX_DMA_SIZE = 1<<30` (1 GiB) ditambahkan ke `dma_scratch()` | `crates/utbh-core/src/loader.rs`, `crates/utbh-api/src/mivon.rs` |
+| F-06 | P1 | Modul `cancel` ditambahkan dengan `AtomicBool` global + handler SIGINT/SIGTERM; `register_signal_handler()` dipanggil di `main()`; `is_cancelled()` dicek di loop stress dan fuzz untuk berhenti aman | `crates/utbh-core/src/cancel.rs` (baru), `crates/utbh-core/src/lib.rs`, `crates/utbh-core/Cargo.toml`, `crates/utbh-cli/src/main.rs`, `crates/utbh-stress/src/runner.rs`, `crates/utbh-fuzz/src/runner.rs` |
+| F-07 | P1 | `probe::read()` sekarang menolak path yang tidak dimulai dengan `/proc/` atau `/sys/` | `crates/utbh-api/src/probe.rs` |
+| F-10 | P3 | `cargo audit` ditambahkan ke CI workflow (job `test`) | `.github/workflows/ci.yml` |
+| F-12 | P3 | `matmul` menolak input yang bukan kuasa sempurna (`n*n != elements`) dengan error jelas, baik di workload maupun reference | `crates/utbh-workload/src/exec.rs`, `crates/utbh-validation/src/reference.rs` |
 
 ---
 

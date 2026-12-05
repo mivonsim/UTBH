@@ -3,14 +3,17 @@
 //!
 //! Sengaja ditulis beda (urutan loop, FMA, pairwise summation) supaya bug
 //! implementasi di jalur hardware ketahuan lewat differential validation.
+//!
+//! Input diterima sebagai parameter agar execution dan reference pakai
+//! data yang sama tanpa masing-masing memanggil `inputs(def)` terpisah.
+//! Ini mencegah false PASS saat generator input cacat.
 
-use utbh_core::{inputs, Data, TestDef};
+use utbh_core::{Data, Inputs, TestDef};
 
-pub fn reference(def: &TestDef) -> Result<Data, String> {
-    let inp = inputs(def);
-    let a = inp.a;
-    let b = inp.b;
-    let c = inp.c;
+pub fn reference(def: &TestDef, inp: &Inputs) -> Result<Data, String> {
+    let a = inp.a.clone();
+    let b = inp.b.clone();
+    let c = inp.c.clone();
     let need_b = |b: &Option<Data>| -> Result<Data, String> {
         b.clone()
             .ok_or_else(|| format!("op '{}' butuh dua operand", def.operation.op))
@@ -62,6 +65,14 @@ fn matmul_i_k_j(a: Data, b: Data) -> Result<Data, String> {
     let n = (x.len() as f64).sqrt().floor() as usize;
     if n == 0 {
         return Err("matmul butuh minimal 1 elemen".into());
+    }
+    if n * n != x.len() {
+        return Err(format!(
+            "matmul butuh input kuasa sempurna (n×n), dapat {} elemen (n={}, n²={})",
+            x.len(),
+            n,
+            n * n
+        ));
     }
     let mut c = vec![0f32; n * n];
     for i in 0..n {
@@ -139,6 +150,7 @@ fn scalar_pair(a: Data, b: Data, op: ScalarOp) -> Result<Data, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use utbh_core::inputs;
 
     fn def(op: &str, elements: usize, dtype: &str) -> TestDef {
         toml::from_str(&format!(
@@ -162,8 +174,9 @@ mode = "exact"
     #[test]
     fn reference_matches_workload_on_add() {
         let d = def("add", 256, "f32");
-        let r = reference(&d).unwrap();
-        let e = utbh_workload::execute(&d).unwrap();
+        let inp = inputs(&d);
+        let r = reference(&d, &inp).unwrap();
+        let e = utbh_workload::execute_inputs(&d, &inp).unwrap();
         assert_eq!(r, e.data);
     }
 
@@ -200,26 +213,29 @@ mode = "exact"
         assert_ne!(b, c);
 
         let expected = Data::F32((0..a.len()).map(|i| a[i].mul_add(b[i], c[i])).collect());
-        assert_eq!(reference(&d).unwrap(), expected);
+        assert_eq!(reference(&d, &inputs).unwrap(), expected);
     }
 
     #[test]
     fn pairwise_differs_from_linear_on_large_sum() {
         // Bukan jaminan beda, tapi bentuknya berbeda → tetap deterministik.
         let d = def("reduce_sum", 4096, "f32");
-        let r = reference(&d).unwrap();
+        let inp = inputs(&d);
+        let r = reference(&d, &inp).unwrap();
         assert_eq!(r.len(), 1);
     }
 
     #[test]
     fn unknown_op_has_no_reference() {
         let d = def("bogus", 8, "f32");
-        assert!(reference(&d).is_err());
+        let inp = inputs(&d);
+        assert!(reference(&d, &inp).is_err());
     }
 
     #[test]
     fn matmul_reference_shape() {
         let d = def("matmul", 400, "f32");
-        assert_eq!(reference(&d).unwrap().len(), 400);
+        let inp = inputs(&d);
+        assert_eq!(reference(&d, &inp).unwrap().len(), 400);
     }
 }

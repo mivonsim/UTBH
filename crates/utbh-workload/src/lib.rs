@@ -14,4 +14,5 @@ pub mod exec_parallel;
 pub mod op;
 
 pub use exec::{execute, execute_inputs, WorkloadOutput};
+pub use exec_parallel::{atomic_add, atomic_add_with_pin, parallel_sum, parallel_sum_with_pin};
 pub use op::Op;

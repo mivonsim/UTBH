@@ -3,7 +3,7 @@
 use crate::config::{scope, FuzzConfig};
 use crate::generate::gen_def;
 use crate::minimize::minimize;
-use utbh_core::{Rng, Status, TestDef};
+use utbh_core::{is_cancelled, Rng, Status, TestDef};
 
 /// Satu kasus fuzz.
 #[derive(Debug, Clone)]
@@ -39,6 +39,9 @@ pub fn fuzz(suite: &str, cfg: &FuzzConfig) -> FuzzReport {
     let mut failed = 0usize;
 
     for _ in 0..cfg.iterations {
+        if is_cancelled() {
+            break;
+        }
         let case_seed = rng.next_u64();
         let mut case_rng = Rng::new(case_seed);
         let def = gen_def(suite, &ops, &mut case_rng, case_seed);

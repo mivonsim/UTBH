@@ -7,7 +7,13 @@
 //! `riscv64gc-unknown-linux-gnu`).
 
 /// Baca file, trim, `None` bila gagal.
+///
+/// Hanya izinkan path di bawah `/proc/` atau `/sys/` untuk mencegah
+/// path traversal dan pembacaan file sembarangan (mis. `/etc/shadow`).
 pub fn read(path: &str) -> Option<String> {
+    if !path.starts_with("/proc/") && !path.starts_with("/sys/") {
+        return None;
+    }
     std::fs::read_to_string(path)
         .ok()
         .map(|s| s.trim().to_string())

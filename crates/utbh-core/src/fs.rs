@@ -1,19 +1,32 @@
 //! Penulisan file artefak yang aman terhadap proses berhenti di tengah jalan.
 
 use std::path::Path;
+use std::time::SystemTime;
 
 /// Tulis `bytes` ke `path` secara atomik (tulis file sementara lalu rename).
 ///
-/// Pembaca tidak akan pernah melihat JSON setengah jadi. File sementara
-/// dibersihkan bila rename gagal.
+/// Nama file sementara unik per proses (PID + timestamp nanodetik) sehingga
+/// dua pemanggilan serentak tidak saling menimpa. Pembaca tidak akan pernah
+/// melihat JSON setengah jadi. File sementara dibersihkan bila rename gagal.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let tmp = path.with_extension("utbh-tmp");
+    let tmp = unique_tmp_path(path);
     std::fs::write(&tmp, bytes)?;
     if let Err(e) = std::fs::rename(&tmp, path) {
         let _ = std::fs::remove_file(&tmp);
         return Err(e);
     }
     Ok(())
+}
+
+/// Bangun nama file tmp yang unik: `<path>.utbh-tmp.<pid>.<nano>`.
+fn unique_tmp_path(path: &Path) -> std::path::PathBuf {
+    let nano = SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.subsec_nanos())
+        .unwrap_or(0);
+    let mut tmp = path.as_os_str().to_os_string();
+    tmp.push(format!(".utbh-tmp.{}.{}", std::process::id(), nano));
+    std::path::PathBuf::from(tmp)
 }
 
 #[cfg(test)]

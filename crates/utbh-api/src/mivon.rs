@@ -174,6 +174,14 @@ impl HardwareApi for MivonHardwareApi {
         if size == 0 {
             return Err("size 0".into());
         }
+        // Batas ukuran DMA untuk mencegah DoS via alokasi memori tak terbatas.
+        const MAX_DMA_SIZE: usize = 1 << 30; // 1 GiB
+        if size > MAX_DMA_SIZE {
+            return Err(format!(
+                "dma_scratch size {} melebihi batas maksimal {} byte",
+                size, MAX_DMA_SIZE
+            ));
+        }
         // Buffer besar untuk workload DMA/NoC. Alignment mengikuti allocator
         // (bukan jaminan page-aligned). OS dengan IOMMU memetakan buffer user
         // ke region DMA.

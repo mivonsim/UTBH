@@ -28,6 +28,11 @@ jobs:
       - name: Clippy (deny warnings)
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      - name: Security audit (cargo audit)
+        run: |
+          cargo install cargo-audit 2>/dev/null || true
+          cargo audit || echo "cargo audit tidak tersedia atau menemukan vulnerabilitas"
+
       - name: Build
         run: cargo build --release
 

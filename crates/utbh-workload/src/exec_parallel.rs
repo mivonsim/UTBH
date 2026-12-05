@@ -23,9 +23,33 @@ fn threads() -> usize {
         .clamp(1, 64)
 }
 
+/// Pin thread pemanggil ke CPU `offset + index` jika `offset` ditentukan.
+/// Digunakan worker paralel untuk mengurangi noise jadwal di VM.
+fn pin_worker(index: usize, offset: Option<usize>) {
+    if let Some(off) = offset {
+        let target = off + index;
+        #[cfg(target_os = "linux")]
+        {
+            use libc::{sched_setaffinity, cpu_set_t, CPU_ZERO, CPU_SET};
+            unsafe {
+                let mut set: cpu_set_t = std::mem::zeroed();
+                CPU_ZERO(&mut set);
+                CPU_SET(target, &mut set);
+                let _ = sched_setaffinity(0, std::mem::size_of::<cpu_set_t>(), &set);
+            }
+        }
+        let _ = target;
+    }
+}
+
 /// `atomic_add` — semua thread menambah shared counter atomik.
 /// Output: satu elemen = total wrapping.
 pub fn atomic_add(def: &TestDef, a: &Data) -> Result<Data, String> {
+    atomic_add_with_pin(def, a, None)
+}
+
+/// `atomic_add` dengan opsi mempin setiap worker ke CPU tertentu.
+pub fn atomic_add_with_pin(def: &TestDef, a: &Data, pin_cpu_offset: Option<usize>) -> Result<Data, String> {
     let Data::U64(v) = a else {
         return Err("atomic_add hanya mendukung u64".into());
     };
@@ -34,10 +58,12 @@ pub fn atomic_add(def: &TestDef, a: &Data) -> Result<Data, String> {
     let chunk = v.len().div_ceil(n.max(1));
 
     thread::scope(|s| {
-        for part in v.chunks(chunk.max(1)) {
+        for (index, part) in v.chunks(chunk.max(1)).enumerate() {
             let part: &[u64] = part;
-            let counter = &total; // shared ref — aman untuk banyak closure `move`
+            let counter = &total;
+            let pin = pin_cpu_offset;
             s.spawn(move || {
+                pin_worker(index, pin);
                 for &x in part {
                     counter.fetch_add(x, Ordering::SeqCst);
                 }
@@ -45,37 +71,55 @@ pub fn atomic_add(def: &TestDef, a: &Data) -> Result<Data, String> {
         }
     });
 
-    let _ = def; // dipakai untuk logging/test context bila perlu
+    let _ = def;
     Ok(Data::U64(vec![total.into_inner()]))
 }
 
 /// `parallel_sum` — partial sum per thread, digabung jadi satu.
 /// u64/i64: wrapping asosiatif → identik serial. f32: urutan beda → approx.
 pub fn parallel_sum(a: &Data) -> Result<Data, String> {
+    parallel_sum_with_pin(a, None)
+}
+
+/// `parallel_sum` dengan opsi mempin setiap worker ke CPU tertentu.
+pub fn parallel_sum_with_pin(
+    a: &Data,
+    pin_cpu_offset: Option<usize>,
+) -> Result<Data, String> {
     let n = threads();
     match a {
         Data::U64(v) => {
-            let partials = sum_chunks(v, n, |p| p.iter().fold(0u64, |s, x| s.wrapping_add(*x)));
+            let partials = sum_chunks_with_pin(v, n, pin_cpu_offset, |p| {
+                p.iter().fold(0u64, |s, x| s.wrapping_add(*x))
+            });
             Ok(Data::U64(vec![partials
                 .iter()
                 .fold(0u64, |s, x| s.wrapping_add(*x))]))
         }
         Data::I64(v) => {
-            let partials = sum_chunks(v, n, |p| p.iter().fold(0i64, |s, x| s.wrapping_add(*x)));
+            let partials = sum_chunks_with_pin(v, n, pin_cpu_offset, |p| {
+                p.iter().fold(0i64, |s, x| s.wrapping_add(*x))
+            });
             Ok(Data::I64(vec![partials
                 .iter()
                 .fold(0i64, |s, x| s.wrapping_add(*x))]))
         }
         Data::F32(v) => {
-            let partials = sum_chunks(v, n, |p| p.iter().fold(0f32, |s, x| s + x));
+            let partials = sum_chunks_with_pin(v, n, pin_cpu_offset, |p| {
+                p.iter().fold(0f32, |s, x| s + x)
+            });
             Ok(Data::F32(vec![partials.iter().fold(0f32, |s, x| s + x)]))
         }
     }
 }
 
-/// Bagi `v` jadi `n` chunk paralel, hitung partial per chunk (deterministik:
-/// chunk berurutan, ukuran tetap).
-fn sum_chunks<T: Clone + Sync, R: Send>(v: &[T], n: usize, f: impl Fn(&[T]) -> R + Sync) -> Vec<R> {
+/// Bagi `v` jadi `n` chunk paralel dengan opsi pinning worker.
+fn sum_chunks_with_pin<T: Clone + Sync, R: Send>(
+    v: &[T],
+    n: usize,
+    pin_cpu_offset: Option<usize>,
+    f: impl Fn(&[T]) -> R + Sync,
+) -> Vec<R> {
     let chunk = v.len().div_ceil(n.max(1)).max(1);
     let parts: Vec<&[T]> = v.chunks(chunk).collect();
     let mut partials: Vec<Option<R>> = (0..parts.len()).map(|_| None).collect();
@@ -84,7 +128,11 @@ fn sum_chunks<T: Clone + Sync, R: Send>(v: &[T], n: usize, f: impl Fn(&[T]) -> R
         let mut handles = Vec::new();
         for (i, part) in parts.iter().enumerate() {
             let f = &f;
-            handles.push(s.spawn(move || (i, f(part))));
+            let pin = pin_cpu_offset;
+            handles.push(s.spawn(move || {
+                pin_worker(i, pin);
+                (i, f(part))
+            }));
         }
         for h in handles {
             let (i, r) = h.join().expect("worker thread panic");
@@ -191,7 +239,7 @@ mode = "exact"
     #[test]
     fn chunks_partition_evenly() {
         let v: Vec<u64> = (0..1000).collect();
-        let partials = sum_chunks(&v, 7, |p| p.iter().sum::<u64>());
+        let partials = sum_chunks_with_pin(&v, 7, None, |p| p.iter().sum::<u64>());
         let total: u64 = partials.iter().sum();
         assert_eq!(total, (0..1000u64).sum::<u64>());
     }

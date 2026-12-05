@@ -42,9 +42,10 @@ pub trait HardwareApi {
     /// Jumlah logical CPU yang tersedia untuk workload multicore.
     fn cpu_count(&self) -> usize;
 
-    /// Pin thread pemanggil ke CPU logis ke-`cpu` di dalam set CPU yang
-    /// diizinkan OS (noise reduction di VM). Best-effort: error bila OS
-    /// menolak atau CPU di luar set.
+    /// Pin thread pemanggil (tidak proses) ke CPU logis ke-`cpu` di dalam
+    /// set CPU yang diizinkan OS (noise reduction di VM). `pid=0` dalam
+    /// `sched_setaffinity` merujuk pada thread pemanggil, bukan proses.
+    /// Best-effort: error bila OS menolak atau CPU di luar set.
     fn pin_to_cpu(&self, cpu: usize) -> Result<(), String>;
 
     /// Buffer untuk DMA/NoC workload. Alignment best-effort mengikuti

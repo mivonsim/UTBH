@@ -157,6 +157,15 @@ fn matmul(a: &Data, b: &Data) -> Result<Partial, String> {
     if n == 0 {
         return Err("matmul butuh minimal 1 elemen".into());
     }
+    // elements harus kuasa sempurna (n×n) agar tidak ada akses out-of-bounds.
+    if n * n != x.len() {
+        return Err(format!(
+            "matmul butuh input kuasa sempurna (n×n), dapat {} elemen (n={}, n²={})",
+            x.len(),
+            n,
+            n * n
+        ));
+    }
     let mut c = vec![0f32; n * n];
     for i in 0..n {
         for k in 0..n {

@@ -7,6 +7,7 @@ description = "UTBH Layer 3 — Workload Engine (integer, FP, vector, matrix, me
 
 [dependencies]
 utbh-core = { workspace = true }
+libc = { workspace = true }
 
 [dev-dependencies]
 toml = { workspace = true }

@@ -13,6 +13,7 @@
 //! - [`util`] — run id + timestamp
 //! - [`fs`] — penulisan artefak atomik
 
+pub mod cancel;
 pub mod data;
 pub mod fs;
 pub mod hardware;
@@ -23,6 +24,7 @@ pub mod rng;
 pub mod testdef;
 pub mod util;
 
+pub use cancel::{is_cancelled, register_signal_handler, reset_for_test, set_cancelled};
 pub use data::{gen_data, gen_f32, gen_i64, gen_u64, inputs, Data, Inputs};
 pub use fs::write_atomic;
 pub use hardware::{

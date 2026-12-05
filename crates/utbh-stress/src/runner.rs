@@ -2,7 +2,7 @@
 
 use crate::config::StressConfig;
 use utbh_api::HardwareApi;
-use utbh_core::{inputs, Status, TestDef, TestOutcome, ValidationInfo};
+use utbh_core::{inputs, is_cancelled, Status, TestDef, TestOutcome, ValidationInfo};
 use utbh_validation::validate_output;
 use utbh_workload::execute_inputs;
 
@@ -68,13 +68,18 @@ pub fn stress(def: &TestDef, api: &dyn HardwareApi, cfg: &StressConfig) -> Stres
     let mut first_error = None;
     let prepared = inputs(def);
 
+    let mut completed = 0usize;
     for i in 0..cfg.iterations {
+        if is_cancelled() {
+            break;
+        }
+        completed = i + 1;
         let t0 = api.timer_ns();
         let exec = execute_inputs(def, &prepared);
         let dt = api.timer_ns().saturating_sub(t0);
         latencies.push(dt as f64);
 
-        let outcome = exec.and_then(|o| validate_output(def, &o.data));
+        let outcome = exec.and_then(|o| validate_output(def, &o.data, &prepared));
 
         match outcome {
             Ok(v) if v.matched => pass += 1,
@@ -104,7 +109,7 @@ pub fn stress(def: &TestDef, api: &dyn HardwareApi, cfg: &StressConfig) -> Stres
     StressReport {
         test: def.test.name.clone(),
         category: def.test.category.clone(),
-        iterations: cfg.iterations,
+        iterations: completed,
         pass,
         fail,
         first_fail_at,

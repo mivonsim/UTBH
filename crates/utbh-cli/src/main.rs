@@ -22,8 +22,10 @@ mod runner;
 
 use clap::Parser;
 use std::process::ExitCode;
+use utbh_core::register_signal_handler;
 
 fn main() -> ExitCode {
+    register_signal_handler();
     let cli = args::Cli::parse();
     runner::execute_cli(cli)
 }

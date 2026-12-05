@@ -36,6 +36,14 @@ pub fn validate_def(def: &TestDef) -> Result<(), String> {
     if def.input.elements == 0 {
         return Err(format!("test {}: input.elements harus > 0", name));
     }
+    // Batas ukuran input untuk mencegah DoS via alokasi memori tak terbatas.
+    const MAX_ELEMENTS: usize = 1 << 24; // 16 juta elemen
+    if def.input.elements > MAX_ELEMENTS {
+        return Err(format!(
+            "test {}: input.elements {} melebihi batas maksimal {}",
+            name, def.input.elements, MAX_ELEMENTS
+        ));
+    }
     match def.input.dtype.as_str() {
         "f32" | "u64" | "i64" => {}
         other => {
