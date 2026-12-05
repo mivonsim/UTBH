@@ -7,7 +7,7 @@
   "required": ["schema_version", "run_id", "unix_time", "kind", "suite", "hardware", "outcomes"],
   "additionalProperties": false,
   "properties": {
-    "schema_version": { "type": "integer", "const": 2 },
+    "schema_version": { "type": "integer", "const": 3 },
     "run_id": { "type": "string", "minLength": 1 },
     "unix_time": { "type": "integer", "minimum": 0 },
     "kind": { "type": "string", "enum": ["test", "benchmark", "run", "fuzz", "stress"] },
@@ -65,6 +65,7 @@
       }
     },
     "started_at": { "type": ["integer", "null"], "minimum": 0 },
-    "finished_at": { "type": ["integer", "null"], "minimum": 0 }
+    "finished_at": { "type": ["integer", "null"], "minimum": 0 },
+    "sha256": { "type": ["string", "null"] }
   }
 }

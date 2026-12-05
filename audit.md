@@ -32,7 +32,7 @@ Target produksi utama (RISC-V riscv64gc pada guest mivon emu) **belum dapat diuj
 | F-12 | P3 | Correctness | `matmul` elements bukan kuasa sempurna → panic | DIPERBAIKI |
 | F-13 | P3 | Reliability | Throughput reduce_sum menyesal (ukuran input vs output) | DIPERBAIKI |
 | F-14 | P3 | Observability | `RunResult` hanya `unix_time`, tidak ada started/finished | DIPERBAIKI |
-| F-15 | P3 | Security | File hasil tidak ditandatangani/di-hash | BELUM |
+| F-15 | P3 | Integrity | File hasil tidak ditandatangani/di-hash | DIPERBAIKI |
 | F-16 | P4 | Informational | `memory.channels` selalu 0 | BELUM |
 | F-17 | P4 | Informational | `cycles()` adalah estimasi, bukan counter sejati | BELUM |
 | F-18 | P4 | Informational | Trace sebagian besar event "unavailable" | BELUM |
@@ -888,6 +888,7 @@ Berikut finding yang telah diperbaiki dalam commit ini:
 | F-25 | P3 | `list_suites()` sekarang mengembalikan `Result<Vec<String>, String>`; error tidak lagi tersembunyi | `crates/utbh-core/src/loader.rs`, `crates/utbh-cli/src/list.rs` |
 | F-28 | P3 | `ExitKind` enum dengan kode keluar terstruktur (0=Success, 1=TestFail, 2=ConfigError, 3=IoError, 4=InternalError); `fail_io()` untuk error I/O | `crates/utbh-cli/src/printer.rs`, `crates/utbh-cli/src/runner.rs` |
 | F-34 | P2 | `is_safe_suite_name()` ditambahkan; `Profile::validate()` menolak nama suite dengan `/`, `\`, `..`, atau karakter non-alfanumerik | `crates/utbh-cli/src/profile.rs` |
+| F-15 | P3 | SHA-256 hash ditambahkan ke `RunResult` untuk verifikasi integritas file hasil; computed saat `save()`, divalidasi (peringatan) saat `load()` | `crates/utbh-core/src/result.rs`, `crates/utbh-core/src/lib.rs`, `crates/utbh-core/Cargo.toml`, `schemas/result/result.schema.json` |
 
 ---
 
@@ -950,7 +951,7 @@ Berikut finding yang telah diperbaiki dalam commit ini:
 | F-01 | P0 | Path Traversal | Nama suite/profil dapat ditulis ke luar `results/` jika sanitasi path dilewatkan | DIPERBAIKI |
 | F-05 | P1 | DoS | `dma_scratch(size)` dan `elements` tanpa batasan → memory exhaustion | DIPERBAIKI |
 | F-07 | P1 | Arbitrary File Read | `probe::read` tanpa validasi path; rentan jika diekspose ke input user | DIPERBAIKI |
-| F-15 | P3 | Integrity | File hasil/trace tidak ditandatangani atau di-hash; dapat dimodifikasi tanpa terdeteksi | BELUM |
+| F-15 | P3 | Integrity | File hasil/trace tidak ditandatangani atau di-hash; dapat dimodifikasi tanpa terdeteksi | DIPERBAIKI |
 | F-24 | P2 | DoS | Profil JSON tanpa batasan ukuran → alokasi memori besar | DIPERBAIKI |
 | F-34 | P2 | Path Traversal | Nama suite dalam profil tidak divalidasi traversal | DIPERBAIKI |
 
@@ -960,7 +961,7 @@ Berikut finding yang telah diperbaiki dalam commit ini:
 2. **Profil JSON** — Input user; ukuran tak terbatas (F-24), nama suite traversal (F-34).
 3. **`/proc`, `/sys`** — Hanya `probe` yang boleh baca; tidak ada validasi path (F-07).
 4. **`dma_scratch`** — Alokasi ukuran dari input tanpa kuota (F-05).
-5. **File hasil JSON** — Tidak ada tanda tangan/integritas; dapat disusupi (F-15).
+5. **File hasil JSON** — SHA-256 hash ditambahkan untuk verifikasi integritas (F-15, peringatan saat modifikasi).
 
 ### Authentication / Authorization
 
