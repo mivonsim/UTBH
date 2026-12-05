@@ -22,6 +22,8 @@ pub struct FuzzReport {
     pub cases: Vec<FuzzCase>,
     pub passed: usize,
     pub failed: usize,
+    /// `true` bila run dibatalkan via signal (SIGINT/SIGTERM).
+    pub cancelled: bool,
 }
 
 impl FuzzReport {
@@ -38,8 +40,10 @@ pub fn fuzz(suite: &str, cfg: &FuzzConfig) -> FuzzReport {
     let mut passed = 0usize;
     let mut failed = 0usize;
 
+    let mut cancelled = false;
     for _ in 0..cfg.iterations {
         if is_cancelled() {
+            cancelled = true;
             break;
         }
         let case_seed = rng.next_u64();
@@ -67,6 +71,7 @@ pub fn fuzz(suite: &str, cfg: &FuzzConfig) -> FuzzReport {
         cases,
         passed,
         failed,
+        cancelled,
     }
 }
 

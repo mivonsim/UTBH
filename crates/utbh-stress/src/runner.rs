@@ -69,8 +69,10 @@ pub fn stress(def: &TestDef, api: &dyn HardwareApi, cfg: &StressConfig) -> Stres
     let prepared = inputs(def);
 
     let mut completed = 0usize;
+    let mut cancelled = false;
     for i in 0..cfg.iterations {
         if is_cancelled() {
+            cancelled = true;
             break;
         }
         completed = i + 1;
@@ -115,7 +117,14 @@ pub fn stress(def: &TestDef, api: &dyn HardwareApi, cfg: &StressConfig) -> Stres
         first_fail_at,
         windows,
         degradation_ratio,
-        error: first_error,
+        error: if cancelled {
+            Some(format!(
+                "dibatalkan setelah {} iterasi (signal SIGINT/SIGTERM)",
+                completed
+            ))
+        } else {
+            first_error
+        },
     }
 }
 

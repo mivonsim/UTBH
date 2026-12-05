@@ -24,7 +24,7 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-06 | P1 | Reliability | Tidak ada signal handler (SIGINT/SIGTERM) | DIPERBAIKI |
 | F-07 | P1 | Security | `probe::read` tidak memvalidasi path | DIPERBAIKI |
 | F-08 | P2 | Observability | Tidak ada metrics endpoint, logging terstruktur, health check | DIPERBAIKI (logging terstruktur) |
-| F-09 | P2 | Reliability | Tidak ada graceful shutdown penuh | DIPARSIAL (signal handler + cancel) |
+| F-09 | P2 | Reliability | Tidak ada graceful shutdown penuh | DIPERBAIKI (signal handler + cancel + hasil parsial) |
 | F-10 | P3 | Supply Chain | `libc` tanpa alternatif non-Linux; tanpa cargo audit di CI | DIPERBAIKI (CI) |
 | F-11 | P3 | Correctness | `parallel_sum` f32 mode exact false positive | DIPERBAIKI |
 | F-12 | P3 | Correctness | `matmul` elements bukan kuasa sempurna → panic | DIPERBAIKI |
@@ -59,6 +59,9 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-14 | P3 | Observability | `RunResult` sekarang punya `started_at` dan `finished_at`; SCHEMA_VERSION naik ke 2 | `crates/utbh-core/src/result.rs`, `crates/utbh-core/src/lib.rs`, `schemas/result/result.schema.json` |
 | F-31 | P3 | Reliability | `dma_scratch` sekarang dialokasi page-aligned (4096 byte) untuk kompatibilitas DMA/IOMMU | `crates/utbh-api/src/mivon.rs` |
 | F-13 | P3 | Reliability | Benchmark sekarang melaporkan `throughput_output` untuk operasi reduce (output lebih kecil dari input) | `crates/utbh-benchmark/src/sample.rs`, `crates/utbh-benchmark/src/aggregate.rs` |
+| F-37 | P3 | Reliability | MAX_ITERATIONS (10.000) ditambahkan ke StressConfig dan FuzzConfig | `crates/utbh-stress/src/config.rs`, `crates/utbh-fuzz/src/config.rs` |
+| F-38 | P3 | Reliability | Benchmark/run sekarang menambahkan error message saat benchmark dilewati karena test FAIL | `crates/utbh-cli/src/runner.rs` |
+| F-09 | P2 | Reliability | Signal handler + is_cancelled flag; hasil parsial disimpan saat dibatalkan (stress + fuzz) | `crates/utbh-core/src/cancel.rs`, `crates/utbh-stress/src/runner.rs`, `crates/utbh-fuzz/src/runner.rs`, `crates/utbh-cli/src/runner.rs` |
 | F-35 | P4 | Informational | Coverage suite accelerator/noc/soc terbatas | BELUM |
 | F-36 | P4 | Informational | `report` melewati file rusak tanpa menghentikan | BELUM |
 | F-37 | P3 | Reliability | Tidak ada batasan durasi/maksimal iterasi | BELUM |

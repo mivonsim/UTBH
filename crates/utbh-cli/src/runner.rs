@@ -200,6 +200,7 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
             let mut passed = 0usize;
             let mut failed = 0usize;
             let mut minimized = 0usize;
+            let mut cancelled = false;
             let mut all_cases = Vec::new();
             for (i, s) in suites.iter().enumerate() {
                 // Seed per suite beda tapi deterministik dari seed dasar.
@@ -211,6 +212,7 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                 passed += report.passed;
                 failed += report.failed;
                 minimized += report.minimized_count();
+                cancelled = cancelled || report.cancelled;
                 all_cases.extend(report.cases);
             }
 
@@ -226,8 +228,11 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                 }
             }
             println!(
-                "\nFuzz result: {} PASS / {} FAIL / {} minimized",
-                passed, failed, minimized
+                "\nFuzz result: {} PASS / {} FAIL / {} minimized{}",
+                passed,
+                failed,
+                minimized,
+                if cancelled { " (dibatalkan)" } else { "" }
             );
 
             // Setiap kasus FAIL → trace.
