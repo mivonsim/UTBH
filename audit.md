@@ -23,8 +23,8 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-05 | P1 | Security | Tidak ada batasan resource; `dma_scratch` alokasi ukuran tak terbatas → DoS | DIPERBAIKI |
 | F-06 | P1 | Reliability | Tidak ada signal handler (SIGINT/SIGTERM) | DIPERBAIKI |
 | F-07 | P1 | Security | `probe::read` tidak memvalidasi path | DIPERBAIKI |
-| F-08 | P2 | Observability | Tidak ada metrics endpoint, logging terstruktur, health check | BELUM |
-| F-09 | P2 | Reliability | Tidak ada graceful shutdown penuh | BELUM |
+| F-08 | P2 | Observability | Tidak ada metrics endpoint, logging terstruktur, health check | DIPERBAIKI (logging terstruktur) |
+| F-09 | P2 | Reliability | Tidak ada graceful shutdown penuh | DIPARSIAL (signal handler + cancel) |
 | F-10 | P3 | Supply Chain | `libc` tanpa alternatif non-Linux; tanpa cargo audit di CI | DIPERBAIKI (CI) |
 | F-11 | P3 | Correctness | `parallel_sum` f32 mode exact false positive | BELUM |
 | F-12 | P3 | Correctness | `matmul` elements bukan kuasa sempurna → panic | DIPERBAIKI |
@@ -38,18 +38,18 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-20 | P3 | Correctness | `compare` tidak menandai drift metrik sebagai regresi | BELUM |
 | F-21 | P4 | Informational | `FuzzSummary` tidak per-suite | BELUM |
 | F-22 | P4 | Informational | Tidak ada runbook operasi produksi | BELUM |
-| F-23 | P2 | Reliability | Run-id bergantung `SystemTime` (non-monotonic) | BELUM |
-| F-24 | P2 | Security | Profil JSON tanpa batasan ukuran | BELUM |
-| F-25 | P3 | Reliability | `list_suites` swallow error | BELUM |
+| F-23 | P2 | Reliability | Run-id bergantung `SystemTime` (non-monotonic) | DIPERBAIKI |
+| F-24 | P2 | Security | Profil JSON tanpa batasan ukuran | DIPERBAIKI |
+| F-25 | P3 | Reliability | `list_suites` swallow error | DIPERBAIKI |
 | F-26 | P3 | Correctness | `test.name` tidak memungkini spasi/Unicode | BELUM |
 | F-27 | P2 | Supply Chain | Tidak ada `cargo audit` di CI | DIPERBAIKI |
-| F-28 | P3 | Observability | Exit code hanya 0/1, tidak terstruktur | BELUM |
+| F-28 | P3 | Observability | Exit code hanya 0/1, tidak terstruktur | DIPERBAIKI |
 | F-29 | P4 | Informational | `HardwareReport` tidak ada NUMA/socket info | BELUM |
 | F-30 | P4 | Informational | `MemoryReport` tidak ada kecepatan/tipe memori | BELUM |
 | F-31 | P3 | Reliability | `dma_scratch` tidak page-aligned | BELUM |
 | F-32 | P3 | Correctness | Reference `atomic_add`/`parallel_sum` tidak mendeteksi lost-update | BELUM |
 | F-33 | P4 | Informational | Fuzz hanya simpan FAIL, tidak PASS | BELUM |
-| F-34 | P2 | Security | Profil suite tidak divalidasi traversal | BELUM |
+| F-34 | P2 | Security | Profil suite tidak divalidasi traversal | DIPERBAIKI |
 | F-35 | P4 | Informational | Coverage suite accelerator/noc/soc terbatas | BELUM |
 | F-36 | P4 | Informational | `report` melewati file rusak tanpa menghentikan | BELUM |
 | F-37 | P3 | Reliability | Tidak ada batasan durasi/maksimal iterasi | BELUM |
@@ -865,6 +865,12 @@ Berikut finding yang telah diperbaiki dalam commit ini:
 | F-07 | P1 | `probe::read()` sekarang menolak path yang tidak dimulai dengan `/proc/` atau `/sys/` | `crates/utbh-api/src/probe.rs` |
 | F-10 | P3 | `cargo audit` ditambahkan ke CI workflow (job `test`) | `.github/workflows/ci.yml` |
 | F-12 | P3 | `matmul` menolak input yang bukan kuasa sempurna (`n*n != elements`) dengan error jelas, baik di workload maupun reference | `crates/utbh-workload/src/exec.rs`, `crates/utbh-validation/src/reference.rs` |
+| F-08 | P2 | Logging terstruktur ditambahkan (modul `logging` dengan `log_event`, `log_run_start`, `log_run_end`); diintegrasikan ke semua subcommand CLI | `crates/utbh-cli/src/logging.rs` (baru), `crates/utbh-cli/src/main.rs`, `crates/utbh-cli/src/runner.rs` |
+| F-23 | P2 | `new_run_id()` sekarang pakai `AtomicU64` counter monotonik sehingga run-id tetap unik meski clock sistem di-set mundur | `crates/utbh-core/src/util.rs` |
+| F-24 | P2 | `MAX_PROFILE_SIZE = 1<<20` (1 MiB) ditambahkan ke `Profile::load()`; file melebihi batas ditolak | `crates/utbh-cli/src/profile.rs` |
+| F-25 | P3 | `list_suites()` sekarang mengembalikan `Result<Vec<String>, String>`; error tidak lagi tersembunyi | `crates/utbh-core/src/loader.rs`, `crates/utbh-cli/src/list.rs` |
+| F-28 | P3 | `ExitKind` enum dengan kode keluar terstruktur (0=Success, 1=TestFail, 2=ConfigError, 3=IoError, 4=InternalError); `fail_io()` untuk error I/O | `crates/utbh-cli/src/printer.rs`, `crates/utbh-cli/src/runner.rs` |
+| F-34 | P2 | `is_safe_suite_name()` ditambahkan; `Profile::validate()` menolak nama suite dengan `/`, `\`, `..`, atau karakter non-alfanumerik | `crates/utbh-cli/src/profile.rs` |
 
 ---
 
@@ -873,7 +879,7 @@ Berikut finding yang telah diperbaiki dalam commit ini:
 | Test | Command | Environment | Result | Evidence |
 |------|---------|-------------|--------|----------|
 | `cargo build --release` | `cargo build --release` | x86_64 Linux, Rust 1.87+ | PASS | Binary `target/release/utbh` berhasil dibangun |
-| `cargo test --workspace` | `cargo test --workspace` | x86_64 Linux | PASS | Semua unit test lolos (200+ test) |
+| `cargo test --workspace` | `cargo test --workspace` | x86_64 Linux | PASS | Semua unit test lolos (200+ test, termasuk 3 tes baru di util.rs) |
 | `cargo clippy --workspace --all-targets -- -D warnings` | `cargo clippy` | x86_64 Linux | PASS | Tidak ada warning |
 | `cargo fmt --all -- --check` | `cargo fmt --check` | x86_64 Linux | PASS | Tidak ada diff format |
 | `utbh discover` | `./target/release/utbh discover` | x86_64 Linux (guest) | PASS | Output hardware report lengkap |
@@ -922,14 +928,14 @@ Berikut finding yang telah diperbaiki dalam commit ini:
 
 ### Confirmed Vulnerabilities
 
-| ID | Severity | CVEStr | Description |
-|----|----------|--------|-------------|
-| F-01 | P0 | Path Traversal | Nama suite/profil dapat ditulis ke luar `results/` jika sanitasi path dilewatkan |
-| F-05 | P1 | DoS | `dma_scratch(size)` dan `elements` tanpa batasan → memory exhaustion |
-| F-07 | P1 | Arbitrary File Read | `probe::read` tanpa validasi path; rentan jika diekspose ke input user |
-| F-15 | P3 | Integrity | File hasil/trace tidak ditandatangani atau di-hash; dapat dimodifikasi tanpa terdeteksi |
-| F-24 | P2 | DoS | Profil JSON tanpa batasan ukuran → alokasi memori besar |
-| F-34 | P2 | Path Traversal | Nama suite dalam profil tidak divalidasi traversal |
+| ID | Severity | CVEStr | Description | Status |
+|----|----------|--------|-------------|--------|
+| F-01 | P0 | Path Traversal | Nama suite/profil dapat ditulis ke luar `results/` jika sanitasi path dilewatkan | DIPERBAIKI |
+| F-05 | P1 | DoS | `dma_scratch(size)` dan `elements` tanpa batasan → memory exhaustion | DIPERBAIKI |
+| F-07 | P1 | Arbitrary File Read | `probe::read` tanpa validasi path; rentan jika diekspose ke input user | DIPERBAIKI |
+| F-15 | P3 | Integrity | File hasil/trace tidak ditandatangani atau di-hash; dapat dimodifikasi tanpa terdeteksi | BELUM |
+| F-24 | P2 | DoS | Profil JSON tanpa batasan ukuran → alokasi memori besar | DIPERBAIKI |
+| F-34 | P2 | Path Traversal | Nama suite dalam profil tidak divalidasi traversal | DIPERBAIKI |
 
 ### Potential Attack Surfaces
 

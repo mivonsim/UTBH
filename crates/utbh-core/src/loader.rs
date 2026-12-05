@@ -98,19 +98,19 @@ fn collect_test_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> 
     Ok(())
 }
 
-pub fn list_suites(root: &Path) -> Vec<String> {
+pub fn list_suites(root: &Path) -> Result<Vec<String>, String> {
     let mut suites = Vec::new();
-    if let Ok(entries) = std::fs::read_dir(root) {
-        for entry in entries.flatten() {
-            if entry.path().is_dir() {
-                if let Some(name) = entry.file_name().to_str() {
-                    suites.push(name.to_string());
-                }
+    let entries = std::fs::read_dir(root).map_err(|e| format!("{}: {}", root.display(), e))?;
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("{}: {}", root.display(), e))?;
+        if entry.path().is_dir() {
+            if let Some(name) = entry.file_name().to_str() {
+                suites.push(name.to_string());
             }
         }
     }
     suites.sort();
-    suites
+    Ok(suites)
 }
 
 /// `suite == "all" | "universal"` → semua suite.
@@ -120,7 +120,7 @@ pub fn load_suite(root: &Path, suite: &str) -> Result<Vec<TestDef>, String> {
     }
     let dir = root.join(suite);
     if !dir.is_dir() {
-        let available = list_suites(root).join(", ");
+        let available = list_suites(root)?.join(", ");
         return Err(format!(
             "suite '{}' tidak ditemukan di {} (tersedia: {})",
             suite,
@@ -139,7 +139,7 @@ pub fn load_suite(root: &Path, suite: &str) -> Result<Vec<TestDef>, String> {
 
 pub fn load_all(root: &Path) -> Result<Vec<TestDef>, String> {
     let mut all = Vec::new();
-    for suite in list_suites(root) {
+    for suite in list_suites(root)? {
         all.extend(load_suite(root, &suite)?);
     }
     if all.is_empty() {

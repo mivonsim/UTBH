@@ -30,7 +30,7 @@ fn pin_worker(index: usize, offset: Option<usize>) {
         let target = off + index;
         #[cfg(target_os = "linux")]
         {
-            use libc::{sched_setaffinity, cpu_set_t, CPU_ZERO, CPU_SET};
+            use libc::{cpu_set_t, sched_setaffinity, CPU_SET, CPU_ZERO};
             unsafe {
                 let mut set: cpu_set_t = std::mem::zeroed();
                 CPU_ZERO(&mut set);
@@ -49,7 +49,11 @@ pub fn atomic_add(def: &TestDef, a: &Data) -> Result<Data, String> {
 }
 
 /// `atomic_add` dengan opsi mempin setiap worker ke CPU tertentu.
-pub fn atomic_add_with_pin(def: &TestDef, a: &Data, pin_cpu_offset: Option<usize>) -> Result<Data, String> {
+pub fn atomic_add_with_pin(
+    def: &TestDef,
+    a: &Data,
+    pin_cpu_offset: Option<usize>,
+) -> Result<Data, String> {
     let Data::U64(v) = a else {
         return Err("atomic_add hanya mendukung u64".into());
     };
@@ -82,10 +86,7 @@ pub fn parallel_sum(a: &Data) -> Result<Data, String> {
 }
 
 /// `parallel_sum` dengan opsi mempin setiap worker ke CPU tertentu.
-pub fn parallel_sum_with_pin(
-    a: &Data,
-    pin_cpu_offset: Option<usize>,
-) -> Result<Data, String> {
+pub fn parallel_sum_with_pin(a: &Data, pin_cpu_offset: Option<usize>) -> Result<Data, String> {
     let n = threads();
     match a {
         Data::U64(v) => {
@@ -105,9 +106,8 @@ pub fn parallel_sum_with_pin(
                 .fold(0i64, |s, x| s.wrapping_add(*x))]))
         }
         Data::F32(v) => {
-            let partials = sum_chunks_with_pin(v, n, pin_cpu_offset, |p| {
-                p.iter().fold(0f32, |s, x| s + x)
-            });
+            let partials =
+                sum_chunks_with_pin(v, n, pin_cpu_offset, |p| p.iter().fold(0f32, |s, x| s + x));
             Ok(Data::F32(vec![partials.iter().fold(0f32, |s, x| s + x)]))
         }
     }

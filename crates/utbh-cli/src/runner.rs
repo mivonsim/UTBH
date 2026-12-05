@@ -7,7 +7,8 @@ use utbh_core::{RunResult, Status, TestDef, TestOutcome, SCHEMA_VERSION};
 use utbh_discovery::{discover, format_report};
 
 use crate::args::{Cli, Command};
-use crate::printer::{fail, finish, print_test_results};
+use crate::logging::{log_run_end, log_run_start};
+use crate::printer::{fail, fail_io, finish, print_test_results, ExitKind};
 use crate::report::render_report;
 
 pub fn execute_cli(cli: Cli) -> ExitCode {
@@ -53,18 +54,20 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
             let suites = suites_of(&suite);
             let label = suite_label(&suites);
             let run_id = utbh_core::new_run_id();
+            log_run_start(&run_id, "test", &label);
             match load_multi(&cli.suites, &suites) {
                 Ok(defs) => {
                     let outcomes = utbh_test::run_all(&defs);
                     print_test_results(&outcomes);
                     if let Err(e) = save_traces(&defs, &outcomes, &api, &cli.results, &run_id) {
-                        return fail(&e);
+                        return fail_io(&e);
                     }
                     if let Err(e) =
                         save_run(&cli.results, &run_id, "test", &label, &api, &outcomes, None)
                     {
-                        return fail(&e);
+                        return fail_io(&e);
                     }
+                    log_run_end(&run_id, "test", outcomes.iter().filter(|o| o.status == Status::Pass).count(), outcomes.iter().filter(|o| o.status == Status::Fail).count());
                     finish(&outcomes)
                 }
                 Err(e) => fail(&e),
@@ -83,6 +86,7 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
             }
             let warmup = crate::profile::Profile::resolve(warmup, prof.and_then(|p| p.warmup), 3);
             let run_id = utbh_core::new_run_id();
+            log_run_start(&run_id, "benchmark", &label);
             match load_multi(&cli.suites, &suites) {
                 Ok(defs) => {
                     let cfg = utbh_benchmark::BenchConfig { warmup, iterations };
@@ -97,7 +101,7 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                     }
                     print_test_results(&outcomes);
                     if let Err(e) = save_traces(&defs, &outcomes, &api, &cli.results, &run_id) {
-                        return fail(&e);
+                        return fail_io(&e);
                     }
                     if let Err(e) = save_run(
                         &cli.results,
@@ -108,8 +112,9 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                         &outcomes,
                         None,
                     ) {
-                        return fail(&e);
+                        return fail_io(&e);
                     }
+                    log_run_end(&run_id, "benchmark", outcomes.iter().filter(|o| o.status == Status::Pass).count(), outcomes.iter().filter(|o| o.status == Status::Fail).count());
                     finish(&outcomes)
                 }
                 Err(e) => fail(&e),
@@ -128,6 +133,7 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
             }
             let warmup = crate::profile::Profile::resolve(warmup, prof.and_then(|p| p.warmup), 3);
             let run_id = utbh_core::new_run_id();
+            log_run_start(&run_id, "run", &label);
             match load_multi(&cli.suites, &suites) {
                 Ok(defs) => {
                     let cfg = utbh_benchmark::BenchConfig { warmup, iterations };
@@ -141,13 +147,14 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                     }
                     print_test_results(&outcomes);
                     if let Err(e) = save_traces(&defs, &outcomes, &api, &cli.results, &run_id) {
-                        return fail(&e);
+                        return fail_io(&e);
                     }
                     if let Err(e) =
                         save_run(&cli.results, &run_id, "run", &label, &api, &outcomes, None)
                     {
-                        return fail(&e);
+                        return fail_io(&e);
                     }
+                    log_run_end(&run_id, "run", outcomes.iter().filter(|o| o.status == Status::Pass).count(), outcomes.iter().filter(|o| o.status == Status::Fail).count());
                     finish(&outcomes)
                 }
                 Err(e) => fail(&e),
@@ -216,7 +223,7 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                 let o = utbh_test::run(&c.def);
                 if let Some(t) = utbh_trace::from_failure(&c.def, &o, &api, &run_id) {
                     if let Err(e) = utbh_trace::save(&t, &cli.results) {
-                        return fail(&format!("gagal menulis trace {}: {}", t.test, e));
+                        return fail_io(&format!("gagal menulis trace {}: {}", t.test, e));
                     }
                 }
                 outcomes.push(o);
@@ -237,12 +244,12 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                 &outcomes,
                 Some(summary),
             ) {
-                return fail(&e);
+                return fail_io(&e);
             }
             if failed > 0 {
-                ExitCode::FAILURE
+                ExitKind::TestFail.as_exit_code()
             } else {
-                ExitCode::SUCCESS
+                ExitKind::Success.as_exit_code()
             }
         }
         Command::Stress {
@@ -263,6 +270,7 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                 return fail("--iterations dan --window harus > 0");
             }
             let run_id = utbh_core::new_run_id();
+            log_run_start(&run_id, "stress", &label);
             match load_multi(&cli.suites, &suites) {
                 Ok(defs) => {
                     let cfg = utbh_stress::StressConfig { iterations, window };
@@ -281,7 +289,7 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                         reports.iter().map(utbh_stress::to_outcome).collect();
                     // FAIL di stress juga harus punya trace (Layer 7).
                     if let Err(e) = save_traces(&defs, &outcomes, &api, &cli.results, &run_id) {
-                        return fail(&e);
+                        return fail_io(&e);
                     }
                     print_test_results(&outcomes);
                     for r in &reports {
@@ -308,8 +316,9 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                         &outcomes,
                         None,
                     ) {
-                        return fail(&e);
+                        return fail_io(&e);
                     }
+                    log_run_end(&run_id, "stress", outcomes.iter().filter(|o| o.status == Status::Pass).count(), outcomes.iter().filter(|o| o.status == Status::Fail).count());
                     finish(&outcomes)
                 }
                 Err(e) => fail(&e),
@@ -318,28 +327,28 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
         Command::Report => match render_report(&cli.results) {
             Ok(text) => {
                 print!("{}", text);
-                ExitCode::SUCCESS
+                ExitKind::Success.as_exit_code()
             }
-            Err(e) => fail(&e),
+            Err(e) => fail_io(&e),
         },
         Command::Compare { a, b } => {
             let run_a = match RunResult::load(&a) {
                 Ok(r) => r,
-                Err(e) => return fail(&e),
+                Err(e) => return fail_io(&e),
             };
             let run_b = match RunResult::load(&b) {
                 Ok(r) => r,
-                Err(e) => return fail(&e),
+                Err(e) => return fail_io(&e),
             };
             let comparison = crate::compare::compare(&run_a, &run_b);
             print!("{}", crate::compare::render(&comparison));
             if comparison.schema_a != comparison.schema_b {
                 // Format berbeda: perbandingan tidak bermakna, jangan lulus diam-diam.
-                ExitCode::FAILURE
+                ExitKind::ConfigError.as_exit_code()
             } else if comparison.regressions.is_empty() {
-                ExitCode::SUCCESS
+                ExitKind::Success.as_exit_code()
             } else {
-                ExitCode::FAILURE
+                ExitKind::TestFail.as_exit_code()
             }
         }
         Command::Trace { run_id } => match utbh_trace::load_all(&cli.results, &run_id) {
@@ -350,9 +359,9 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                     }
                     print!("{}", utbh_trace::render(t));
                 }
-                ExitCode::SUCCESS
+                ExitKind::Success.as_exit_code()
             }
-            Err(e) => fail(&e),
+            Err(e) => fail_io(&e),
         },
     }
 }

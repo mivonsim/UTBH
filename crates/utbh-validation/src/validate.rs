@@ -2,7 +2,7 @@
 
 use crate::compare::compare;
 use crate::reference::reference;
-use utbh_core::{Data, Inputs, TestDef, ValidationInfo, inputs};
+use utbh_core::{inputs, Data, Inputs, TestDef, ValidationInfo};
 use utbh_workload::execute_inputs;
 
 /// Validasi satu test definition → info PASS/FAIL.
@@ -22,11 +22,7 @@ pub fn validate(def: &TestDef) -> Result<ValidationInfo, String> {
 ///
 /// Dipakai stress agar region pengukuran latency hanya berisi workload —
 /// bukan generate input + eksekusi reference.
-pub fn validate_output(
-    def: &TestDef,
-    exec: &Data,
-    inp: &Inputs,
-) -> Result<ValidationInfo, String> {
+pub fn validate_output(def: &TestDef, exec: &Data, inp: &Inputs) -> Result<ValidationInfo, String> {
     let mode = def.validation.mode.as_str();
 
     match mode {

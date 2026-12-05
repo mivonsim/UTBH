@@ -6,6 +6,19 @@
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+/// Batas ukuran file profil JSON untuk mencegah DoS via alokasi memori tak terbatas.
+const MAX_PROFILE_SIZE: u64 = 1 << 20; // 1 MiB
+
+/// Nama suite yang aman (tidak boleh mengandung path traversal).
+fn is_safe_suite_name(s: &str) -> bool {
+    !s.is_empty()
+        && !s.contains('/')
+        && !s.contains('\\')
+        && !s.contains("..")
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
+}
+
 /// Profil run. Semua field opsional — yang tidak diisi pakai default CLI.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Profile {
@@ -30,17 +43,33 @@ pub struct Profile {
 
 impl Profile {
     pub fn load(path: &Path) -> Result<Profile, String> {
+        let metadata = std::fs::metadata(path).map_err(|e| format!("{}: {}", path.display(), e))?;
+        if metadata.len() > MAX_PROFILE_SIZE {
+            return Err(format!(
+                "profil '{}': ukuran {} byte melebihi batas maksimal {} byte",
+                path.display(),
+                metadata.len(),
+                MAX_PROFILE_SIZE
+            ));
+        }
         let text =
             std::fs::read_to_string(path).map_err(|e| format!("{}: {}", path.display(), e))?;
         serde_json::from_str(&text).map_err(|e| format!("{}: {}", path.display(), e))
     }
 
-    /// Validasi nilai yang harus positif.
+    /// Validasi nilai yang harus positif dan nama suite aman.
     pub fn validate(&self) -> Result<(), String> {
         if self.suites.iter().any(|s| s.trim().is_empty()) {
             return Err(format!(
                 "profil '{}': suites tidak boleh berisi nama kosong",
                 self.name
+            ));
+        }
+        if self.suites.iter().any(|s| !is_safe_suite_name(s)) {
+            return Err(format!(
+                "profil '{}': nama suite '{}' tidak aman (tidak boleh mengandung /, \\, .., atau karakter non-alfanumerik)",
+                self.name,
+                self.suites.iter().find(|s| !is_safe_suite_name(s)).map(|s| s.as_str()).unwrap_or("")
             ));
         }
         if let Some(0) = self.iterations {

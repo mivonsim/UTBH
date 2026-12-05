@@ -3,16 +3,44 @@
 use std::process::ExitCode;
 use utbh_core::{Status, TestOutcome};
 
+/// Kode keluar terstruktur per kategori kegagalan.
+#[repr(u8)]
+#[derive(Copy, Clone, PartialEq, Eq)]
+#[allow(dead_code)]
+pub enum ExitKind {
+    /// Sukses (semua PASS).
+    Success = 0,
+    /// Kegagalan correctness (test FAIL).
+    TestFail = 1,
+    /// Kesalahan konfigurasi (suite tidak ditemukan, definisi tidak valid, dll.).
+    ConfigError = 2,
+    /// Kesalahan I/O (tidak dapat menulis hasil, permission denied, dll.).
+    IoError = 3,
+    /// Kesalahan internal yang tidak terduga.
+    InternalError = 4,
+}
+
+impl ExitKind {
+    pub fn as_exit_code(&self) -> ExitCode {
+        ExitCode::from(*self as u8)
+    }
+}
+
 pub fn fail(msg: &str) -> ExitCode {
     eprintln!("error: {}", msg);
-    ExitCode::FAILURE
+    ExitKind::ConfigError.as_exit_code()
+}
+
+pub fn fail_io(msg: &str) -> ExitCode {
+    eprintln!("error: {}", msg);
+    ExitKind::IoError.as_exit_code()
 }
 
 pub fn finish(outcomes: &[TestOutcome]) -> ExitCode {
     if outcomes.iter().any(|o| o.status == Status::Fail) {
-        ExitCode::FAILURE
+        ExitKind::TestFail.as_exit_code()
     } else {
-        ExitCode::SUCCESS
+        ExitKind::Success.as_exit_code()
     }
 }
 

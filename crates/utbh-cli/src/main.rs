@@ -15,6 +15,7 @@
 mod args;
 mod compare;
 mod list;
+mod logging;
 mod printer;
 mod profile;
 mod report;

@@ -370,7 +370,10 @@ fn phase2_loader_rejects_unknown_dtype() {
     fs::write(f.suites().join("tiny/add.utbh"), bad).unwrap();
 
     let output = f.run(&["test", "tiny"]);
-    assert!(!output.status.success(), "dtype tidak dikenal harus ditolak");
+    assert!(
+        !output.status.success(),
+        "dtype tidak dikenal harus ditolak"
+    );
     assert!(
         stderr(&output).contains("input.type"),
         "stderr={}",
@@ -447,7 +450,10 @@ fn phase4_rejects_unknown_validation_mode() {
     fs::write(f.suites().join("tiny/add.utbh"), invalid).unwrap();
 
     let output = f.run(&["test", "tiny"]);
-    assert!(!output.status.success(), "mode none harus ditolak dari suite");
+    assert!(
+        !output.status.success(),
+        "mode none harus ditolak dari suite"
+    );
     assert!(
         stderr(&output).contains("validation.mode"),
         "stderr={}",
@@ -494,7 +500,11 @@ fn phase5_fuzz_is_deterministic() {
             .unwrap_or_default()
             .to_string()
     };
-    assert_eq!(fuzz_line(&text1), fuzz_line(&text2), "fuzz harus deterministik untuk seed yang sama");
+    assert_eq!(
+        fuzz_line(&text1),
+        fuzz_line(&text2),
+        "fuzz harus deterministik untuk seed yang sama"
+    );
     assert!(text1.contains("0 FAIL"), "{}", text1);
 }
 
@@ -589,7 +599,11 @@ fn phase7_full_e2e_run_universal() {
     let f = Fixture::new("phase7-e2e");
     // Jalankan semua subcommand utama secara berurutan.
     let discover = f.run(&["discover"]);
-    assert!(discover.status.success(), "discover gagal: {}", stderr(&discover));
+    assert!(
+        discover.status.success(),
+        "discover gagal: {}",
+        stderr(&discover)
+    );
 
     let list = f.run(&["list"]);
     assert!(list.status.success(), "list gagal: {}", stderr(&list));
@@ -599,7 +613,11 @@ fn phase7_full_e2e_run_universal() {
     assert!(stdout(&test).contains("PASS"));
 
     let bench = f.run(&["benchmark", "tiny", "--iterations", "2", "--warmup", "0"]);
-    assert!(bench.status.success(), "benchmark gagal: {}", stderr(&bench));
+    assert!(
+        bench.status.success(),
+        "benchmark gagal: {}",
+        stderr(&bench)
+    );
 
     let run = f.run(&["run", "tiny"]);
     assert!(run.status.success(), "run gagal: {}", stderr(&run));

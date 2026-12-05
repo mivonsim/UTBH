@@ -10,7 +10,7 @@ pub struct Listing {
 
 /// Format satu baris: `suite/category` + nama test + jumlah elemen.
 pub fn render(suites_root: &Path) -> Result<Listing, String> {
-    let suites = utbh_core::list_suites(suites_root);
+    let suites = utbh_core::list_suites(suites_root)?;
     if suites.is_empty() {
         return Err(format!("tidak ada suite di {}", suites_root.display()));
     }
