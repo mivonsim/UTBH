@@ -145,7 +145,7 @@ fn cli_test_writes_schema_valid_result_without_trace() {
     let results = result_files(&f.results());
     assert_eq!(results.len(), 1, "satu run = satu result");
     let run = load_result(&results[0]);
-    assert_eq!(run["schema_version"], 1);
+    assert_eq!(run["schema_version"], 2);
     assert_eq!(run["kind"], "test");
     assert_eq!(run["suite"], "tiny");
     assert_eq!(run["outcomes"][0]["status"], "PASS");
@@ -470,7 +470,7 @@ fn phase4_result_file_is_schema_valid() {
     let results = result_files(&f.results());
     assert_eq!(results.len(), 1);
     let run = load_result(&results[0]);
-    assert_eq!(run["schema_version"], 1);
+    assert_eq!(run["schema_version"], 2);
     assert!(!run["run_id"].as_str().unwrap().is_empty());
     assert!(run["unix_time"].as_u64().unwrap() > 0);
     assert!(!run["kind"].as_str().unwrap().is_empty());
@@ -630,7 +630,7 @@ fn phase7_full_e2e_run_universal() {
     assert!(!results.is_empty(), "harus ada setidaknya satu file hasil");
     for p in &results {
         let run = load_result(p);
-        assert_eq!(run["schema_version"], 1, "{:?} harus schema v1", p);
+        assert_eq!(run["schema_version"], 2, "{:?} harus schema v2", p);
         assert!(run["outcomes"].is_array(), "{:?} outcomes harus array", p);
     }
 }

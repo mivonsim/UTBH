@@ -18,6 +18,10 @@ pub struct RunResult {
     pub outcomes: Vec<TestOutcome>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fuzz: Option<FuzzSummary>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub started_at: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finished_at: Option<u64>,
 }
 
 impl RunResult {
@@ -39,7 +43,14 @@ impl RunResult {
             hardware,
             outcomes,
             fuzz,
+            started_at: Some(crate::util::now_unix()),
+            finished_at: None,
         }
+    }
+
+    /// Tandai waktu selesai run.
+    pub fn set_finished_at(&mut self) {
+        self.finished_at = Some(crate::util::now_unix());
     }
 
     pub fn passed(&self) -> usize {

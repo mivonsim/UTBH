@@ -38,7 +38,7 @@ pub use testdef::{BenchmarkSpec, InputSpec, OperationSpec, TestDef, TestMeta, Va
 pub use util::{new_run_id, now_unix};
 
 /// Versi schema hasil. **Bump setiap format hasil berubah** (AGENTS.md #3).
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 pub const DEFAULT_SUITES_DIR: &str = "suites";
 pub const DEFAULT_RESULTS_DIR: &str = "results";
 
@@ -48,6 +48,6 @@ mod tests {
 
     #[test]
     fn schema_version_pinned() {
-        assert_eq!(SCHEMA_VERSION, 1);
+        assert_eq!(SCHEMA_VERSION, 2);
     }
 }

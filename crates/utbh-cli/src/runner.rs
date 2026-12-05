@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::process::ExitCode;
 use utbh_api::{HardwareApi, MivonHardwareApi};
-use utbh_core::{RunResult, Status, TestDef, TestOutcome, SCHEMA_VERSION};
+use utbh_core::{RunResult, Status, TestDef, TestOutcome};
 use utbh_discovery::{discover, format_report};
 
 use crate::args::{Cli, Command};
@@ -481,16 +481,15 @@ fn save_run(
     fuzz: Option<utbh_core::FuzzSummary>,
 ) -> Result<(), String> {
     let discovery = discover(api);
-    let run = RunResult {
-        schema_version: SCHEMA_VERSION,
-        run_id: run_id.to_string(),
-        unix_time: utbh_core::now_unix(),
-        kind: kind.to_string(),
-        suite: safe_path_component(suite),
-        hardware: discovery.report,
-        outcomes: outcomes.to_vec(),
+    let mut run = RunResult::new(
+        run_id.to_string(),
+        kind.to_string(),
+        safe_path_component(suite),
+        discovery.report,
+        outcomes.to_vec(),
         fuzz,
-    };
+    );
+    run.set_finished_at();
     match run.save(results_dir) {
         Ok(p) => {
             println!("result → {}", p.display());

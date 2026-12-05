@@ -26,10 +26,10 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-08 | P2 | Observability | Tidak ada metrics endpoint, logging terstruktur, health check | DIPERBAIKI (logging terstruktur) |
 | F-09 | P2 | Reliability | Tidak ada graceful shutdown penuh | DIPARSIAL (signal handler + cancel) |
 | F-10 | P3 | Supply Chain | `libc` tanpa alternatif non-Linux; tanpa cargo audit di CI | DIPERBAIKI (CI) |
-| F-11 | P3 | Correctness | `parallel_sum` f32 mode exact false positive | BELUM |
+| F-11 | P3 | Correctness | `parallel_sum` f32 mode exact false positive | DIPERBAIKI |
 | F-12 | P3 | Correctness | `matmul` elements bukan kuasa sempurna → panic | DIPERBAIKI |
 | F-13 | P3 | Reliability | Throughput reduce_sum menyesal (ukuran input vs output) | BELUM |
-| F-14 | P3 | Observability | `RunResult` hanya `unix_time`, tidak ada started/finished | BELUM |
+| F-14 | P3 | Observability | `RunResult` hanya `unix_time`, tidak ada started/finished | DIPERBAIKI |
 | F-15 | P3 | Security | File hasil tidak ditandatangani/di-hash | BELUM |
 | F-16 | P4 | Informational | `memory.channels` selalu 0 | BELUM |
 | F-17 | P4 | Informational | `cycles()` adalah estimasi, bukan counter sejati | BELUM |
@@ -41,7 +41,7 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-23 | P2 | Reliability | Run-id bergantung `SystemTime` (non-monotonic) | DIPERBAIKI |
 | F-24 | P2 | Security | Profil JSON tanpa batasan ukuran | DIPERBAIKI |
 | F-25 | P3 | Reliability | `list_suites` swallow error | DIPERBAIKI |
-| F-26 | P3 | Correctness | `test.name` tidak memungkini spasi/Unicode | BELUM |
+| F-26 | P3 | Correctness | `test.name` tidak memungkini spasi/Unicode | DIPERBAIKI |
 | F-27 | P2 | Supply Chain | Tidak ada `cargo audit` di CI | DIPERBAIKI |
 | F-28 | P3 | Observability | Exit code hanya 0/1, tidak terstruktur | DIPERBAIKI |
 | F-29 | P4 | Informational | `HardwareReport` tidak ada NUMA/socket info | BELUM |
@@ -54,6 +54,9 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-38 | P3 | Reliability | Benchmark tidak melaporkan error saat test FAIL | DIPERBAIKI |
 | F-19 | P3 | Reliability | `save_traces` gagal total jika satu trace gagal | DIPERBAIKI |
 | F-20 | P3 | Correctness | `compare` tidak menandai drift metrik sebagai regresi | DIPERBAIKI |
+| F-11 | P3 | Correctness | Loader menolak `parallel_sum` f32 dengan mode `exact` | `crates/utbh-core/src/loader.rs` |
+| F-26 | P3 | Correctness | `test.name` sekarang mengizinkan spasi dan Unicode; keamanan path dijamin oleh `safe_path_component()` | `crates/utbh-core/src/loader.rs` |
+| F-14 | P3 | Observability | `RunResult` sekarang punya `started_at` dan `finished_at`; SCHEMA_VERSION naik ke 2 | `crates/utbh-core/src/result.rs`, `crates/utbh-core/src/lib.rs`, `schemas/result/result.schema.json` |
 | F-35 | P4 | Informational | Coverage suite accelerator/noc/soc terbatas | BELUM |
 | F-36 | P4 | Informational | `report` melewati file rusak tanpa menghentikan | BELUM |
 | F-37 | P3 | Reliability | Tidak ada batasan durasi/maksimal iterasi | BELUM |

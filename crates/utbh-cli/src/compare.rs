@@ -321,7 +321,7 @@ mod tests {
     fn schema_mismatch_is_reported() {
         let a = run("old", vec![]);
         let mut b = run("new", vec![]);
-        b.schema_version = 2;
+        b.schema_version = 3;
         let c = compare(&a, &b);
         assert_ne!(c.schema_a, c.schema_b);
         assert!(render(&c).contains("schema_version berbeda"));

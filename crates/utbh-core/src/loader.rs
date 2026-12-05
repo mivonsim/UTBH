@@ -21,15 +21,8 @@ pub fn validate_def(def: &TestDef) -> Result<(), String> {
     if name.is_empty() {
         return Err("test.name wajib diisi".into());
     }
-    if !name
-        .bytes()
-        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
-    {
-        return Err(format!(
-            "test.name '{}' hanya boleh berisi huruf, angka, '_', '-', '.'",
-            def.test.name
-        ));
-    }
+    // Karakter bebas diizinkan untuk nama test (termasuk spasi dan Unicode).
+    // Keamanan path dijamin oleh safe_path_component() pada saat menulis file.
     if def.test.category.trim().is_empty() {
         return Err(format!("test {}: category wajib diisi", name));
     }
@@ -52,6 +45,17 @@ pub fn validate_def(def: &TestDef) -> Result<(), String> {
                 name, other
             ));
         }
+    }
+    // parallel_sum dengan f32 dan mode exact akan menghasilkan false positive
+    // karena floating-point non-asosiatif. Wajib pakai mode approx.
+    if def.operation.op.as_str() == "parallel_sum"
+        && def.input.dtype == "f32"
+        && def.validation.mode == "exact"
+    {
+        return Err(format!(
+            "test {}: parallel_sum dengan tipe f32 harus pakai validation.mode = \"approx\" (floating-point non-asosiatif)",
+            name
+        ));
     }
     // Engine tetap mendukung `none` untuk pemanggil programatik, tetapi
     // definisi suite wajib divalidasi (AGENTS.md aturan #6).
@@ -214,10 +218,10 @@ mode = "exact"
     }
 
     #[test]
-    fn rejects_unsafe_test_name() {
+    fn accepts_spaces_and_unicode_in_test_name() {
         let mut d = base();
-        d.test.name = "../escape".into();
-        assert!(validate_def(&d).unwrap_err().contains("test.name"));
+        d.test.name = "tess spasi dan unicode →".into();
+        assert!(validate_def(&d).is_ok(), "nama test dengan spasi dan Unicode harus diterima");
     }
 
     #[test]
@@ -225,6 +229,36 @@ mode = "exact"
         let mut d = base();
         d.benchmark.iterations = 0;
         assert!(validate_def(&d).unwrap_err().contains("iterations"));
+    }
+
+    #[test]
+    fn rejects_parallel_sum_f32_exact() {
+        let mut d = base();
+        d.operation.op = "parallel_sum".into();
+        d.input.dtype = "f32".into();
+        d.validation.mode = "exact".into();
+        assert!(
+            validate_def(&d).unwrap_err().contains("parallel_sum"),
+            "parallel_sum f32 exact harus ditolak"
+        );
+    }
+
+    #[test]
+    fn accepts_parallel_sum_f32_approx() {
+        let mut d = base();
+        d.operation.op = "parallel_sum".into();
+        d.input.dtype = "f32".into();
+        d.validation.mode = "approx".into();
+        assert!(validate_def(&d).is_ok(), "parallel_sum f32 approx harus diterima");
+    }
+
+    #[test]
+    fn accepts_parallel_sum_u64_exact() {
+        let mut d = base();
+        d.operation.op = "parallel_sum".into();
+        d.input.dtype = "u64".into();
+        d.validation.mode = "exact".into();
+        assert!(validate_def(&d).is_ok(), "parallel_sum u64 exact harus diterima");
     }
 
     #[test]
