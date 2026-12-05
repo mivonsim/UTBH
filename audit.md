@@ -38,7 +38,7 @@ Target produksi utama (RISC-V riscv64gc pada guest mivon emu) **belum dapat diuj
 | F-18 | P4 | Informational | Trace sebagian besar event "unavailable" | BELUM |
 | F-19 | P3 | Reliability | `save_traces` gagal total jika satu trace gagal | DIPERBAIKI |
 | F-20 | P3 | Correctness | `compare` tidak menandai drift metrik sebagai regresi | DIPERBAIKI |
-| F-21 | P4 | Informational | `FuzzSummary` tidak per-suite | BELUM |
+| F-21 | P4 | Informational | `FuzzSummary` tidak per-suite | DIPERBAIKI (`per_suite` HashMap ditambahkan ke `FuzzReport`) |
 | F-22 | P4 | Informational | Tidak ada runbook operasi produksi | DIPERBAIKI |
 | F-23 | P2 | Reliability | Run-id bergantung `SystemTime` (non-monotonic) | DIPERBAIKI |
 | F-24 | P2 | Security | Profil JSON tanpa batasan ukuran | DIPERBAIKI |
@@ -49,7 +49,7 @@ Target produksi utama (RISC-V riscv64gc pada guest mivon emu) **belum dapat diuj
 | F-29 | P4 | Informational | `HardwareReport` tidak ada NUMA/socket info | BELUM |
 | F-30 | P4 | Informational | `MemoryReport` tidak ada kecepatan/tipe memori | BELUM |
 | F-31 | P3 | Reliability | `dma_scratch` tidak page-aligned | DIPERBAIKI |
-| F-32 | P3 | Correctness | Reference `atomic_add`/`parallel_sum` tidak mendeteksi lost-update | BELUM |
+| F-32 | P3 | Correctness | Reference `atomic_add`/`parallel_sum` tidak mendeteksi lost-update | DIPERBAIKI (dokumentasi: referensi serial = ekspektasi jumlah, selisih = lost update) |
 | F-33 | P4 | Informational | Fuzz hanya simpan FAIL, tidak PASS | BELUM |
 | F-34 | P2 | Security | Profil suite tidak divalidasi traversal | DIPERBAIKI |
 | F-37 | P3 | Reliability | Tidak ada batasan durasi/maksimal iterasi | DIPERBAIKI |
@@ -889,6 +889,8 @@ Berikut finding yang telah diperbaiki dalam commit ini:
 | F-28 | P3 | `ExitKind` enum dengan kode keluar terstruktur (0=Success, 1=TestFail, 2=ConfigError, 3=IoError, 4=InternalError); `fail_io()` untuk error I/O | `crates/utbh-cli/src/printer.rs`, `crates/utbh-cli/src/runner.rs` |
 | F-34 | P2 | `is_safe_suite_name()` ditambahkan; `Profile::validate()` menolak nama suite dengan `/`, `\`, `..`, atau karakter non-alfanumerik | `crates/utbh-cli/src/profile.rs` |
 | F-15 | P3 | SHA-256 hash ditambahkan ke `RunResult` untuk verifikasi integritas file hasil; computed saat `save()`, divalidasi (peringatan) saat `load()` | `crates/utbh-core/src/result.rs`, `crates/utbh-core/src/lib.rs`, `crates/utbh-core/Cargo.toml`, `schemas/result/result.schema.json` |
+| F-32 | P3 | Referensi serial = ekspektasi jumlah; selisih dari referensi = lost update terdeteksi. Komentar penjelasan ditambahkan di `reference.rs` | `crates/utbh-validation/src/reference.rs` |
+| F-21 | P4 | `per_suite` HashMap (`HashMap<String, (usize, usize)>`) ditambahkan ke `FuzzReport` untuk breakdown per suite | `crates/utbh-fuzz/src/runner.rs` |
 
 ---
 

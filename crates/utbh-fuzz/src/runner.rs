@@ -1,5 +1,6 @@
 //! Orkestrasi fuzz run: generate → test → (kalau FAIL) minimize.
 
+use std::collections::HashMap;
 use crate::config::{scope, FuzzConfig};
 use crate::generate::gen_def;
 use crate::minimize::minimize;
@@ -24,11 +25,23 @@ pub struct FuzzReport {
     pub failed: usize,
     /// `true` bila run dibatalkan via signal (SIGINT/SIGTERM).
     pub cancelled: bool,
+    /// Ringkasan per suite: nama suite → (passed, failed).
+    pub per_suite: HashMap<String, (usize, usize)>,
 }
 
 impl FuzzReport {
     pub fn minimized_count(&self) -> usize {
         self.cases.iter().filter(|c| c.minimized.is_some()).count()
+    }
+
+    /// Jumlah passed untuk suite tertentu.
+    pub fn passed_for_suite(&self, suite: &str) -> usize {
+        self.per_suite.get(suite).map(|(p, _)| *p).unwrap_or(0)
+    }
+
+    /// Jumlah failed untuk suite tertentu.
+    pub fn failed_for_suite(&self, suite: &str) -> usize {
+        self.per_suite.get(suite).map(|(_, f)| *f).unwrap_or(0)
     }
 }
 
@@ -39,6 +52,8 @@ pub fn fuzz(suite: &str, cfg: &FuzzConfig) -> FuzzReport {
     let mut cases = Vec::with_capacity(cfg.iterations);
     let mut passed = 0usize;
     let mut failed = 0usize;
+    let mut suite_passed = 0usize;
+    let mut suite_failed = 0usize;
 
     let mut cancelled = false;
     for _ in 0..cfg.iterations {
@@ -53,8 +68,10 @@ pub fn fuzz(suite: &str, cfg: &FuzzConfig) -> FuzzReport {
         let ok = matches!(outcome.status, Status::Pass);
         if ok {
             passed += 1;
+            suite_passed += 1;
         } else {
             failed += 1;
+            suite_failed += 1;
         }
 
         let minimized = if ok { None } else { minimize(&def) };
@@ -67,11 +84,15 @@ pub fn fuzz(suite: &str, cfg: &FuzzConfig) -> FuzzReport {
         });
     }
 
+    let mut per_suite = HashMap::new();
+    per_suite.insert(suite.to_string(), (suite_passed, suite_failed));
+
     FuzzReport {
         cases,
         passed,
         failed,
         cancelled,
+        per_suite,
     }
 }
 

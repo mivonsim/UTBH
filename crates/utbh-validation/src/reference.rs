@@ -43,6 +43,12 @@ pub fn reference(def: &TestDef, inp: &Inputs) -> Result<Data, String> {
         "copy" | "memcopy" | "mem_seq" | "seq" | "mem_rand" | "rand" => Ok(a),
         // Reference serial — deterministik vs jalur paralel (wrapping u64/i64
         // asosiatif; f32 sekunder, suite memakai u64).
+        //
+        // Catatan: referensi ini adalah ekspektasi matematika dari jumlah
+        // seluruh elemen. Jika hardware kehilangan update atomic (lost update),
+        // hasil workload akan berbeda dari referensi → FAIL terdeteksi.
+        // Referensi tidak perlu mensimulasi eksekusi paralel karena hasil
+        // akhir (jumlah wrapping) harus identik tanpa apa punapa hardware.
         "atomic_add" => Ok(match a {
             Data::U64(v) => Data::U64(vec![v.iter().fold(0u64, |s, x| s.wrapping_add(*x))]),
             _ => return Err("atomic_add reference hanya u64".into()),
