@@ -1,5 +1,8 @@
 //! Konfigurasi fuzz + pembatasan scope operasi per suite.
 
+/// Batas maksimal iterasi fuzz untuk mencegah run yang berlangsung tak terbatas.
+const MAX_ITERATIONS: usize = 10_000;
+
 /// Konfigurasi fuzz run.
 pub struct FuzzConfig {
     pub seed: u64,
@@ -12,6 +15,21 @@ impl Default for FuzzConfig {
             seed: 0x5EED,
             iterations: 64,
         }
+    }
+}
+
+impl FuzzConfig {
+    pub fn validate(&self) -> Result<(), String> {
+        if self.iterations == 0 {
+            return Err("iterations harus > 0".into());
+        }
+        if self.iterations > MAX_ITERATIONS {
+            return Err(format!(
+                "iterations {} melebihi batas maksimal {}",
+                self.iterations, MAX_ITERATIONS
+            ));
+        }
+        Ok(())
     }
 }
 
@@ -69,5 +87,31 @@ mod tests {
         let c = FuzzConfig::default();
         assert_eq!(c.seed, 0x5EED);
         assert_eq!(c.iterations, 64);
+    }
+
+    #[test]
+    fn validate_rejects_zero() {
+        assert!(FuzzConfig {
+            seed: 1,
+            iterations: 0,
+        }
+        .validate()
+        .is_err());
+    }
+
+    #[test]
+    fn validate_rejects_too_many_iterations() {
+        assert!(FuzzConfig {
+            seed: 1,
+            iterations: MAX_ITERATIONS + 1,
+        }
+        .validate()
+        .is_err());
+        assert!(FuzzConfig {
+            seed: 1,
+            iterations: MAX_ITERATIONS,
+        }
+        .validate()
+        .is_ok());
     }
 }

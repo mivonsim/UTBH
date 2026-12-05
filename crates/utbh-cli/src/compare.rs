@@ -40,9 +40,14 @@ pub struct Comparison {
     /// Test yang hanya ada di salah satu run.
     pub only_a: Vec<String>,
     pub only_b: Vec<String>,
+    /// Test yang PASS di kedua sisi namun metrik menurun lebih dari ambang (regresi performa).
+    pub metric_regressions: Vec<String>,
 }
 
 impl Comparison {
+    /// Ambang drift metrik yang dianggap regresi (50% penurunan).
+    const MAX_DRIFT_PCT: f64 = 50.0;
+
     fn avg_delta(&self, pick: impl Fn(&Row) -> (Option<f64>, Option<f64>)) -> Option<f64> {
         let pairs: Vec<(f64, f64)> = self
             .rows
@@ -88,11 +93,23 @@ fn status_of(r: &RunResult, test: &str) -> Option<Status> {
     r.outcomes.iter().find(|o| o.name == test).map(|o| o.status)
 }
 
+/// Hitung drift metrik (b/a - 1) dalam persen untuk suatu metrik tertentu.
+/// Mengembalikan `None` bila tidak ada data atau nilai A nol/negatif.
+fn metric_drift_pct(a: &RunResult, b: &RunResult, test: &str, metric: &str) -> Option<f64> {
+    let va = metric_value(a, test, metric)?;
+    let vb = metric_value(b, test, metric)?;
+    if va <= 0.0 || !va.is_finite() || !vb.is_finite() {
+        return None;
+    }
+    Some((vb / va - 1.0) * 100.0)
+}
+
 /// Bandingkan dua `RunResult` (urutan: A = baseline, B = kandidat).
 pub fn compare(a: &RunResult, b: &RunResult) -> Comparison {
     let mut rows = Vec::new();
     let mut regressions = Vec::new();
     let mut recoveries = Vec::new();
+    let mut metric_regressions = Vec::new();
     let mut only_a = Vec::new();
 
     for oa in &a.outcomes {
@@ -103,6 +120,15 @@ pub fn compare(a: &RunResult, b: &RunResult) -> Comparison {
                 }
                 if oa.status == Status::Fail && sb == Status::Pass {
                     recoveries.push(oa.name.clone());
+                }
+                // Deteksi regresi performa: PASS di kedua sisi namun metrik
+                // latensi menurun lebih dari ambang (default 50%).
+                if oa.status == Status::Pass && sb == Status::Pass {
+                    if let Some(d) = metric_drift_pct(a, b, &oa.name, "latency") {
+                        if d < -Comparison::MAX_DRIFT_PCT {
+                            metric_regressions.push(oa.name.clone());
+                        }
+                    }
                 }
                 rows.push(Row {
                     test: oa.name.clone(),
@@ -138,6 +164,7 @@ pub fn compare(a: &RunResult, b: &RunResult) -> Comparison {
         recoveries,
         only_a,
         only_b,
+        metric_regressions,
     }
 }
 
@@ -201,6 +228,13 @@ pub fn render(c: &Comparison) -> String {
         out.push_str(&format!(
             "REGRESSIONS (PASS→FAIL): {}\n",
             c.regressions.join(", ")
+        ));
+    }
+    if !c.metric_regressions.is_empty() {
+        out.push_str(&format!(
+            "REGRESSIONS (performa, drift > {:.0}%): {}\n",
+            Comparison::MAX_DRIFT_PCT,
+            c.metric_regressions.join(", ")
         ));
     }
     if !c.recoveries.is_empty() {

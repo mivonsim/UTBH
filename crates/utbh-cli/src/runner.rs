@@ -96,6 +96,13 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                         let mut o = utbh_test::run(def);
                         if matches!(o.status, Status::Pass) {
                             o.metrics = utbh_benchmark::run(def, &api, &cfg);
+                        } else {
+                            // Benchmark dilewati karena test FAIL — catat alasan agar
+                            // operator tidak bingung kenapa metrik hilang.
+                            o.error = Some(format!(
+                                "benchmark dilewati: test gagal ({})",
+                                o.error.as_deref().unwrap_or("tidak diketahui")
+                            ));
                         }
                         outcomes.push(o);
                     }
@@ -142,6 +149,11 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                         let mut o = utbh_test::run(def);
                         if matches!(o.status, Status::Pass) {
                             o.metrics = utbh_benchmark::run(def, &api, &cfg);
+                        } else {
+                            o.error = Some(format!(
+                                "benchmark dilewati: test gagal ({})",
+                                o.error.as_deref().unwrap_or("tidak diketahui")
+                            ));
                         }
                         outcomes.push(o);
                     }
@@ -171,11 +183,12 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                 prof.and_then(|p| p.fuzz_iterations),
                 64,
             );
-            if iterations == 0 {
-                return fail("iterations fuzz harus > 0");
-            }
-            let run_id = utbh_core::new_run_id();
             let cfg = utbh_fuzz::FuzzConfig { seed, iterations };
+            if let Err(e) = cfg.validate() {
+                return fail(&e);
+            }
+
+            let run_id = utbh_core::new_run_id();
 
             println!(
                 "UTBH Fuzz — suites={} seed={} iterations={}",
@@ -345,7 +358,9 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
             if comparison.schema_a != comparison.schema_b {
                 // Format berbeda: perbandingan tidak bermakna, jangan lulus diam-diam.
                 ExitKind::ConfigError.as_exit_code()
-            } else if comparison.regressions.is_empty() {
+            } else if comparison.regressions.is_empty()
+                && comparison.metric_regressions.is_empty()
+            {
                 ExitKind::Success.as_exit_code()
             } else {
                 ExitKind::TestFail.as_exit_code()
@@ -428,6 +443,9 @@ fn safe_path_component(s: &str) -> String {
 }
 
 /// Tulis trace untuk setiap outcome FAIL (Layer 7).
+///
+/// Jika penulisan satu trace gagal, lanjutkan trace lainnya dan kumpulkan
+/// semua error. Laporan akhir mengandung semua error yang terjadi.
 #[allow(clippy::too_many_arguments)]
 fn save_traces(
     defs: &[TestDef],
@@ -437,17 +455,20 @@ fn save_traces(
     run_id: &str,
 ) -> Result<(), String> {
     let safe_run_id = safe_path_component(run_id);
+    let mut errors = Vec::new();
     for (def, outcome) in defs.iter().zip(outcomes.iter()) {
         if let Some(t) = utbh_trace::from_failure(def, outcome, api, &safe_run_id) {
             match utbh_trace::save(&t, results_dir) {
                 Ok(p) => println!("trace → {}", p.display()),
-                Err(e) => {
-                    return Err(format!("gagal menulis trace {}: {}", t.test, e));
-                }
+                Err(e) => errors.push(format!("gagal menulis trace {}: {}", t.test, e)),
             }
         }
     }
-    Ok(())
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("{} trace gagal ditulis: {}", errors.len(), errors.join("; ")))
+    }
 }
 
 fn save_run(

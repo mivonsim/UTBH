@@ -34,8 +34,8 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-16 | P4 | Informational | `memory.channels` selalu 0 | BELUM |
 | F-17 | P4 | Informational | `cycles()` adalah estimasi, bukan counter sejati | BELUM |
 | F-18 | P4 | Informational | Trace sebagian besar event "unavailable" | BELUM |
-| F-19 | P3 | Reliability | `save_traces` gagal total jika satu trace gagal | BELUM |
-| F-20 | P3 | Correctness | `compare` tidak menandai drift metrik sebagai regresi | BELUM |
+| F-19 | P3 | Reliability | `save_traces` gagal total jika satu trace gagal | DIPERBAIKI |
+| F-20 | P3 | Correctness | `compare` tidak menandai drift metrik sebagai regresi | DIPERBAIKI |
 | F-21 | P4 | Informational | `FuzzSummary` tidak per-suite | BELUM |
 | F-22 | P4 | Informational | Tidak ada runbook operasi produksi | BELUM |
 | F-23 | P2 | Reliability | Run-id bergantung `SystemTime` (non-monotonic) | DIPERBAIKI |
@@ -50,6 +50,10 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-32 | P3 | Correctness | Reference `atomic_add`/`parallel_sum` tidak mendeteksi lost-update | BELUM |
 | F-33 | P4 | Informational | Fuzz hanya simpan FAIL, tidak PASS | BELUM |
 | F-34 | P2 | Security | Profil suite tidak divalidasi traversal | DIPERBAIKI |
+| F-37 | P3 | Reliability | Tidak ada batasan durasi/maksimal iterasi | DIPERBAIKI |
+| F-38 | P3 | Reliability | Benchmark tidak melaporkan error saat test FAIL | DIPERBAIKI |
+| F-19 | P3 | Reliability | `save_traces` gagal total jika satu trace gagal | DIPERBAIKI |
+| F-20 | P3 | Correctness | `compare` tidak menandai drift metrik sebagai regresi | DIPERBAIKI |
 | F-35 | P4 | Informational | Coverage suite accelerator/noc/soc terbatas | BELUM |
 | F-36 | P4 | Informational | `report` melewati file rusak tanpa menghentikan | BELUM |
 | F-37 | P3 | Reliability | Tidak ada batasan durasi/maksimal iterasi | BELUM |
