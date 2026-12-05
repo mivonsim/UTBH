@@ -235,13 +235,25 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                 if cancelled { " (dibatalkan)" } else { "" }
             );
 
-            // Setiap kasus FAIL → trace.
+            // Setiap kasus FAIL → trace. Semua outcome (PASS dan FAIL) disimpan
+            // ke result file untuk lengkapnya data fuzz.
             let mut outcomes: Vec<TestOutcome> = Vec::new();
-            for c in all_cases.iter().filter(|c| !c.passed) {
+            for c in &all_cases {
+                if !c.passed {
+                    println!("  FAIL  {} (seed={})", c.def.test.name, c.seed);
+                    if let Some(m) = &c.minimized {
+                        println!(
+                            "        minimized → elements={} (repro: seed={})",
+                            m.input.elements, c.seed
+                        );
+                    }
+                }
                 let o = utbh_test::run(&c.def);
-                if let Some(t) = utbh_trace::from_failure(&c.def, &o, &api, &run_id) {
-                    if let Err(e) = utbh_trace::save(&t, &cli.results) {
-                        return fail_io(&format!("gagal menulis trace {}: {}", t.test, e));
+                if !c.passed {
+                    if let Some(t) = utbh_trace::from_failure(&c.def, &o, &api, &run_id) {
+                        if let Err(e) = utbh_trace::save(&t, &cli.results) {
+                            return fail_io(&format!("gagal menulis trace {}: {}", t.test, e));
+                        }
                     }
                 }
                 outcomes.push(o);

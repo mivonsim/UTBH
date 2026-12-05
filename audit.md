@@ -50,7 +50,7 @@ Target produksi utama (RISC-V riscv64gc pada guest mivon emu) **belum dapat diuj
 | F-30 | P4 | Informational | `MemoryReport` tidak ada kecepatan/tipe memori | BELUM |
 | F-31 | P3 | Reliability | `dma_scratch` tidak page-aligned | DIPERBAIKI |
 | F-32 | P3 | Correctness | Reference `atomic_add`/`parallel_sum` tidak mendeteksi lost-update | DIPERBAIKI (dokumentasi: referensi serial = ekspektasi jumlah, selisih = lost update) |
-| F-33 | P4 | Informational | Fuzz hanya simpan FAIL, tidak PASS | BELUM |
+| F-33 | P4 | Informational | Fuzz hanya simpan FAIL, tidak PASS | DIPERBAIKI (semua outcome PASS/FAIL disimpan ke result file) |
 | F-34 | P2 | Security | Profil suite tidak divalidasi traversal | DIPERBAIKI |
 | F-37 | P3 | Reliability | Tidak ada batasan durasi/maksimal iterasi | DIPERBAIKI |
 | F-38 | P3 | Reliability | Benchmark tidak melaporkan error saat test FAIL | DIPERBAIKI |
@@ -891,6 +891,7 @@ Berikut finding yang telah diperbaiki dalam commit ini:
 | F-15 | P3 | SHA-256 hash ditambahkan ke `RunResult` untuk verifikasi integritas file hasil; computed saat `save()`, divalidasi (peringatan) saat `load()` | `crates/utbh-core/src/result.rs`, `crates/utbh-core/src/lib.rs`, `crates/utbh-core/Cargo.toml`, `schemas/result/result.schema.json` |
 | F-32 | P3 | Referensi serial = ekspektasi jumlah; selisih dari referensi = lost update terdeteksi. Komentar penjelasan ditambahkan di `reference.rs` | `crates/utbh-validation/src/reference.rs` |
 | F-21 | P4 | `per_suite` HashMap (`HashMap<String, (usize, usize)>`) ditambahkan ke `FuzzReport` untuk breakdown per suite | `crates/utbh-fuzz/src/runner.rs` |
+| F-33 | P4 | Semua outcome fuzz (PASS dan FAIL) sekarang disimpan ke result file, tidak hanya FAIL | `crates/utbh-cli/src/runner.rs` |
 
 ---
 
