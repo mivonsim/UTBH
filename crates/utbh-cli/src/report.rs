@@ -6,6 +6,7 @@ use utbh_core::{RunResult, Status, SCHEMA_VERSION};
 /// Render `.utbh-report` (markdown) dari semua run di results/.
 pub fn render_report(results_dir: &Path) -> Result<String, String> {
     let mut runs = Vec::new();
+    let mut skipped = 0usize;
     let entries = match std::fs::read_dir(results_dir) {
         Ok(entries) => entries,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -23,17 +24,26 @@ pub fn render_report(results_dir: &Path) -> Result<String, String> {
         {
             match RunResult::load(&p) {
                 Ok(r) => runs.push(r),
-                Err(e) => eprintln!("skip {}: {}", p.display(), e),
+                Err(e) => {
+                    skipped += 1;
+                    eprintln!("skip {}: {}", p.display(), e);
+                }
             }
         }
     }
-    if runs.is_empty() {
+    if runs.is_empty() && skipped == 0 {
         return Err(format!("tidak ada hasil di {}", results_dir.display()));
     }
     runs.sort_by_key(|r| r.unix_time);
 
     let mut out = String::from("# UTBH Report\n\n");
     out.push_str(&format!("Schema version: {}\n\n", SCHEMA_VERSION));
+    if skipped > 0 {
+        out.push_str(&format!(
+            "PERINGATAN: {} file hasil rusak dilewati.\n\n",
+            skipped
+        ));
+    }
 
     for r in &runs {
         out.push_str(&format!(

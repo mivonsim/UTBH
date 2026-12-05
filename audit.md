@@ -63,9 +63,9 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-38 | P3 | Reliability | Benchmark/run sekarang menambahkan error message saat benchmark dilewati karena test FAIL | `crates/utbh-cli/src/runner.rs` |
 | F-09 | P2 | Reliability | Signal handler + is_cancelled flag; hasil parsial disimpan saat dibatalkan (stress + fuzz) | `crates/utbh-core/src/cancel.rs`, `crates/utbh-stress/src/runner.rs`, `crates/utbh-fuzz/src/runner.rs`, `crates/utbh-cli/src/runner.rs` |
 | F-35 | P4 | Informational | Coverage suite accelerator/noc/soc terbatas | BELUM |
-| F-36 | P4 | Informational | `report` melewati file rusak tanpa menghentikan | BELUM |
-| F-37 | P3 | Reliability | Tidak ada batasan durasi/maksimal iterasi | BELUM |
-| F-38 | P3 | Reliability | Benchmark tidak melaporkan error saat test FAIL | BELUM |
+| F-36 | P4 | Informational | `report` sekarang menghitung dan melaporkan file hasil rusak yang dilewati | `crates/utbh-cli/src/report.rs` |
+| F-37 | P3 | Reliability | MAX_ITERATIONS (10.000) ditambahkan ke StressConfig dan FuzzConfig | DIPERBAIKI |
+| F-38 | P3 | Reliability | Benchmark/run sekarang menambahkan error message saat benchmark dilewati karena test FAIL | DIPERBAIKI |
 | F-39 | P4 | Informational | Schema version tidak ada mekanisme migrasi | BELUM |
 | F-40 | P4 | Informational | Tidak ada rotasi file `results/` | BELUM |
 
