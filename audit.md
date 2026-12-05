@@ -37,7 +37,7 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-19 | P3 | Reliability | `save_traces` gagal total jika satu trace gagal | DIPERBAIKI |
 | F-20 | P3 | Correctness | `compare` tidak menandai drift metrik sebagai regresi | DIPERBAIKI |
 | F-21 | P4 | Informational | `FuzzSummary` tidak per-suite | BELUM |
-| F-22 | P4 | Informational | Tidak ada runbook operasi produksi | BELUM |
+| F-22 | P4 | Informational | Tidak ada runbook operasi produksi | DIPERBAIKI |
 | F-23 | P2 | Reliability | Run-id bergantung `SystemTime` (non-monotonic) | DIPERBAIKI |
 | F-24 | P2 | Security | Profil JSON tanpa batasan ukuran | DIPERBAIKI |
 | F-25 | P3 | Reliability | `list_suites` swallow error | DIPERBAIKI |
@@ -64,10 +64,13 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-09 | P2 | Reliability | Signal handler + is_cancelled flag; hasil parsial disimpan saat dibatalkan (stress + fuzz) | `crates/utbh-core/src/cancel.rs`, `crates/utbh-stress/src/runner.rs`, `crates/utbh-fuzz/src/runner.rs`, `crates/utbh-cli/src/runner.rs` |
 | F-35 | P4 | Informational | Coverage suite accelerator/noc/soc terbatas | BELUM |
 | F-36 | P4 | Informational | `report` sekarang menghitung dan melaporkan file hasil rusak yang dilewati | `crates/utbh-cli/src/report.rs` |
+| F-22 | P4 | Informational | Runbook operasi produksi ditambahkan di `doc/runbook.md` | `doc/runbook.md` (baru) |
+| F-39 | P4 | Informational | Kebijakan migrasi schema didokumentasi di runbook | `doc/runbook.md` |
+| F-40 | P4 | Informational | Kebijakan rotasi file hasil didokumentasi di runbook | `doc/runbook.md` |
 | F-37 | P3 | Reliability | MAX_ITERATIONS (10.000) ditambahkan ke StressConfig dan FuzzConfig | DIPERBAIKI |
 | F-38 | P3 | Reliability | Benchmark/run sekarang menambahkan error message saat benchmark dilewati karena test FAIL | DIPERBAIKI |
-| F-39 | P4 | Informational | Schema version tidak ada mekanisme migrasi | BELUM |
-| F-40 | P4 | Informational | Tidak ada rotasi file `results/` | BELUM |
+| F-39 | P4 | Informational | Schema version tidak ada mekanisme migrasi | DIPERBAIKI (dokumentasi di runbook) |
+| F-40 | P4 | Informational | Tidak ada rotasi file `results/` | DIPERBAIKI (dokumentasi di runbook) |
 
 ### Cakupan Audit
 
