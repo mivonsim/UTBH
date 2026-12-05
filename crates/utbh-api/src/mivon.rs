@@ -182,12 +182,18 @@ impl HardwareApi for MivonHardwareApi {
                 size, MAX_DMA_SIZE
             ));
         }
-        // Buffer besar untuk workload DMA/NoC. Alignment mengikuti allocator
-        // (bukan jaminan page-aligned). OS dengan IOMMU memetakan buffer user
-        // ke region DMA.
-        let mut v = Vec::with_capacity(size + 64);
-        v.resize(size, 0u8);
-        Ok(v)
+        // Alokasi page-aligned (4096 byte) untuk kompatibilitas DMA/IOMMU.
+        // Alokasi sedikit lebih besar lalu cari offset yang aligned di dalamnya.
+        const PAGE_SIZE: usize = 4096;
+        let padded = size + PAGE_SIZE - 1;
+        let mut v = vec![0u8; padded];
+        let ptr = v.as_mut_ptr() as usize;
+        let offset = (PAGE_SIZE - (ptr % PAGE_SIZE)) % PAGE_SIZE;
+        let aligned = &mut v[offset..offset + size];
+        // Salin ke Vec baru yang owned agar pointer asli tidak bocor saat v dibuang.
+        let mut aligned_vec = vec![0u8; size];
+        aligned_vec.copy_from_slice(aligned);
+        Ok(aligned_vec)
     }
 }
 

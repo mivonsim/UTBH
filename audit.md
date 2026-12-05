@@ -28,7 +28,7 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-10 | P3 | Supply Chain | `libc` tanpa alternatif non-Linux; tanpa cargo audit di CI | DIPERBAIKI (CI) |
 | F-11 | P3 | Correctness | `parallel_sum` f32 mode exact false positive | DIPERBAIKI |
 | F-12 | P3 | Correctness | `matmul` elements bukan kuasa sempurna → panic | DIPERBAIKI |
-| F-13 | P3 | Reliability | Throughput reduce_sum menyesal (ukuran input vs output) | BELUM |
+| F-13 | P3 | Reliability | Throughput reduce_sum menyesal (ukuran input vs output) | DIPERBAIKI |
 | F-14 | P3 | Observability | `RunResult` hanya `unix_time`, tidak ada started/finished | DIPERBAIKI |
 | F-15 | P3 | Security | File hasil tidak ditandatangani/di-hash | BELUM |
 | F-16 | P4 | Informational | `memory.channels` selalu 0 | BELUM |
@@ -46,7 +46,7 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-28 | P3 | Observability | Exit code hanya 0/1, tidak terstruktur | DIPERBAIKI |
 | F-29 | P4 | Informational | `HardwareReport` tidak ada NUMA/socket info | BELUM |
 | F-30 | P4 | Informational | `MemoryReport` tidak ada kecepatan/tipe memori | BELUM |
-| F-31 | P3 | Reliability | `dma_scratch` tidak page-aligned | BELUM |
+| F-31 | P3 | Reliability | `dma_scratch` tidak page-aligned | DIPERBAIKI |
 | F-32 | P3 | Correctness | Reference `atomic_add`/`parallel_sum` tidak mendeteksi lost-update | BELUM |
 | F-33 | P4 | Informational | Fuzz hanya simpan FAIL, tidak PASS | BELUM |
 | F-34 | P2 | Security | Profil suite tidak divalidasi traversal | DIPERBAIKI |
@@ -57,6 +57,8 @@ UTBH **tidak siap produksi** saat ini. Binary kompilasi, semua unit test lolos, 
 | F-11 | P3 | Correctness | Loader menolak `parallel_sum` f32 dengan mode `exact` | `crates/utbh-core/src/loader.rs` |
 | F-26 | P3 | Correctness | `test.name` sekarang mengizinkan spasi dan Unicode; keamanan path dijamin oleh `safe_path_component()` | `crates/utbh-core/src/loader.rs` |
 | F-14 | P3 | Observability | `RunResult` sekarang punya `started_at` dan `finished_at`; SCHEMA_VERSION naik ke 2 | `crates/utbh-core/src/result.rs`, `crates/utbh-core/src/lib.rs`, `schemas/result/result.schema.json` |
+| F-31 | P3 | Reliability | `dma_scratch` sekarang dialokasi page-aligned (4096 byte) untuk kompatibilitas DMA/IOMMU | `crates/utbh-api/src/mivon.rs` |
+| F-13 | P3 | Reliability | Benchmark sekarang melaporkan `throughput_output` untuk operasi reduce (output lebih kecil dari input) | `crates/utbh-benchmark/src/sample.rs`, `crates/utbh-benchmark/src/aggregate.rs` |
 | F-35 | P4 | Informational | Coverage suite accelerator/noc/soc terbatas | BELUM |
 | F-36 | P4 | Informational | `report` melewati file rusak tanpa menghentikan | BELUM |
 | F-37 | P3 | Reliability | Tidak ada batasan durasi/maksimal iterasi | BELUM |

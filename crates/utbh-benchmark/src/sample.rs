@@ -26,7 +26,10 @@ impl Default for BenchConfig {
 pub struct Sample {
     pub ns: u64,
     pub cycles: u64,
+    /// Jumlah elemen input yang diproses (untuk throughput input).
     pub elements: u64,
+    /// Jumlah elemen output yang dihasilkan (untuk throughput output).
+    pub output_elements: u64,
     pub bytes: u64,
     pub flops: u64,
 }
@@ -62,6 +65,7 @@ pub fn run(def: &TestDef, api: &dyn HardwareApi, cfg: &BenchConfig) -> Vec<utbh_
             ns: t1.saturating_sub(t0),
             cycles: c1.saturating_sub(c0),
             elements: out.elements,
+            output_elements: out.data.len() as u64,
             bytes: out.bytes,
             flops: crate::aggregate::count_flops(def, out.elements),
         });

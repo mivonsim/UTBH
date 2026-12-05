@@ -38,6 +38,7 @@ pub fn aggregate(def: &TestDef, samples: &[Sample]) -> Vec<Metric> {
     let avg_cycles = samples.iter().map(|s| s.cycles as f64).sum::<f64>() / n;
 
     let elements = samples[0].elements as f64;
+    let output_elements = samples[0].output_elements as f64;
     let bytes = samples[0].bytes as f64;
     let flops = samples[0].flops as f64;
 
@@ -84,6 +85,14 @@ pub fn aggregate(def: &TestDef, samples: &[Sample]) -> Vec<Metric> {
                 name: "gflops".into(),
                 value: flops / sec / 1e9,
                 unit: "GFLOPS".into(),
+            });
+        }
+        // Throughput output untuk operasi reduce (output lebih kecil dari input).
+        if output_elements > 0.0 && output_elements != elements {
+            metrics.push(Metric {
+                name: "throughput_output".into(),
+                value: output_elements / sec,
+                unit: "elem/s".into(),
             });
         }
     }
@@ -241,6 +250,7 @@ mode = "exact"
             ns: 0,
             cycles: 0,
             elements: 8,
+            output_elements: 8,
             bytes: 96,
             flops: 8,
         }];
@@ -275,6 +285,7 @@ mode = "exact"
             ns: 100,
             cycles: 300,
             elements: 8,
+            output_elements: 8,
             bytes: 32,
             flops: 8,
         }];
