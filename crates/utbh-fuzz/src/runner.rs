@@ -1,9 +1,9 @@
 //! Orkestrasi fuzz run: generate → test → (kalau FAIL) minimize.
 
-use std::collections::HashMap;
 use crate::config::{scope, FuzzConfig};
 use crate::generate::gen_def;
 use crate::minimize::minimize;
+use std::collections::HashMap;
 use utbh_core::{is_cancelled, Rng, Status, TestDef};
 
 /// Satu kasus fuzz.

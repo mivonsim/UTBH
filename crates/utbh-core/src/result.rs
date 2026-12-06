@@ -222,7 +222,11 @@ mod tests {
 
         // Load tidak gagal (hanya peringatan), tetapi terdeteksi.
         let loaded = RunResult::load(&path);
-        assert!(loaded.is_ok(), "load harus tetap berhasil meski hash tidak cocok: {:?}", loaded.err());
+        assert!(
+            loaded.is_ok(),
+            "load harus tetap berhasil meski hash tidak cocok: {:?}",
+            loaded.err()
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

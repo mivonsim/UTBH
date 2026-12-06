@@ -67,7 +67,12 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                     {
                         return fail_io(&e);
                     }
-                    log_run_end(&run_id, "test", outcomes.iter().filter(|o| o.status == Status::Pass).count(), outcomes.iter().filter(|o| o.status == Status::Fail).count());
+                    log_run_end(
+                        &run_id,
+                        "test",
+                        outcomes.iter().filter(|o| o.status == Status::Pass).count(),
+                        outcomes.iter().filter(|o| o.status == Status::Fail).count(),
+                    );
                     finish(&outcomes)
                 }
                 Err(e) => fail(&e),
@@ -121,7 +126,12 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                     ) {
                         return fail_io(&e);
                     }
-                    log_run_end(&run_id, "benchmark", outcomes.iter().filter(|o| o.status == Status::Pass).count(), outcomes.iter().filter(|o| o.status == Status::Fail).count());
+                    log_run_end(
+                        &run_id,
+                        "benchmark",
+                        outcomes.iter().filter(|o| o.status == Status::Pass).count(),
+                        outcomes.iter().filter(|o| o.status == Status::Fail).count(),
+                    );
                     finish(&outcomes)
                 }
                 Err(e) => fail(&e),
@@ -166,7 +176,12 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                     {
                         return fail_io(&e);
                     }
-                    log_run_end(&run_id, "run", outcomes.iter().filter(|o| o.status == Status::Pass).count(), outcomes.iter().filter(|o| o.status == Status::Fail).count());
+                    log_run_end(
+                        &run_id,
+                        "run",
+                        outcomes.iter().filter(|o| o.status == Status::Pass).count(),
+                        outcomes.iter().filter(|o| o.status == Status::Fail).count(),
+                    );
                     finish(&outcomes)
                 }
                 Err(e) => fail(&e),
@@ -348,7 +363,12 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
                     ) {
                         return fail_io(&e);
                     }
-                    log_run_end(&run_id, "stress", outcomes.iter().filter(|o| o.status == Status::Pass).count(), outcomes.iter().filter(|o| o.status == Status::Fail).count());
+                    log_run_end(
+                        &run_id,
+                        "stress",
+                        outcomes.iter().filter(|o| o.status == Status::Pass).count(),
+                        outcomes.iter().filter(|o| o.status == Status::Fail).count(),
+                    );
                     finish(&outcomes)
                 }
                 Err(e) => fail(&e),
@@ -375,8 +395,7 @@ pub fn execute_cli(cli: Cli) -> ExitCode {
             if comparison.schema_a != comparison.schema_b {
                 // Format berbeda: perbandingan tidak bermakna, jangan lulus diam-diam.
                 ExitKind::ConfigError.as_exit_code()
-            } else if comparison.regressions.is_empty()
-                && comparison.metric_regressions.is_empty()
+            } else if comparison.regressions.is_empty() && comparison.metric_regressions.is_empty()
             {
                 ExitKind::Success.as_exit_code()
             } else {
@@ -484,7 +503,11 @@ fn save_traces(
     if errors.is_empty() {
         Ok(())
     } else {
-        Err(format!("{} trace gagal ditulis: {}", errors.len(), errors.join("; ")))
+        Err(format!(
+            "{} trace gagal ditulis: {}",
+            errors.len(),
+            errors.join("; ")
+        ))
     }
 }
 

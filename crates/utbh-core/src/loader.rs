@@ -221,7 +221,10 @@ mode = "exact"
     fn accepts_spaces_and_unicode_in_test_name() {
         let mut d = base();
         d.test.name = "tess spasi dan unicode →".into();
-        assert!(validate_def(&d).is_ok(), "nama test dengan spasi dan Unicode harus diterima");
+        assert!(
+            validate_def(&d).is_ok(),
+            "nama test dengan spasi dan Unicode harus diterima"
+        );
     }
 
     #[test]
@@ -249,7 +252,10 @@ mode = "exact"
         d.operation.op = "parallel_sum".into();
         d.input.dtype = "f32".into();
         d.validation.mode = "approx".into();
-        assert!(validate_def(&d).is_ok(), "parallel_sum f32 approx harus diterima");
+        assert!(
+            validate_def(&d).is_ok(),
+            "parallel_sum f32 approx harus diterima"
+        );
     }
 
     #[test]
@@ -258,7 +264,10 @@ mode = "exact"
         d.operation.op = "parallel_sum".into();
         d.input.dtype = "u64".into();
         d.validation.mode = "exact".into();
-        assert!(validate_def(&d).is_ok(), "parallel_sum u64 exact harus diterima");
+        assert!(
+            validate_def(&d).is_ok(),
+            "parallel_sum u64 exact harus diterima"
+        );
     }
 
     #[test]

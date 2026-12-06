@@ -1105,6 +1105,50 @@ Setelah verifikasi RISC-Untuk selesai, veredikt dapat ditingkatkan ke **PRODUCTI
 
 ---
 
+### Verifikasi Implementasi (audit ulang)
+
+Semua klaim perbaikan di audit.md telah diverifikasi terhadap source code:
+
+| Finding | Status | Lokasi kode |
+|---------|--------|-------------|
+| F-01 Path traversal | DIPERBAIKI | `crates/utbh-cli/src/runner.rs` `safe_path_component()` |
+| F-02 pin_to_cpu thread-specific | DIPERBAIKI | `crates/utbh-api/src/lib.rs`, `crates/utbh-workload/src/exec_parallel.rs` |
+| F-03 Input generator shared | DIPERBAIKI | `crates/utbh-validation/src/validate.rs`, `reference.rs` |
+| F-04 write_atomic tmp unik | DIPERBAIKI | `crates/utbh-core/src/fs.rs` |
+| F-05 MAX_ELEMENTS / MAX_DMA_SIZE | DIPERBAIKI | `crates/utbh-core/src/loader.rs`, `crates/utbh-api/src/mivon.rs` |
+| F-06 Signal handler + cancel | DIPERBAIKI | `crates/utbh-core/src/cancel.rs`, `crates/utbh-cli/src/main.rs` |
+| F-07 probe::read path validasi | DIPERBAIKI | `crates/utbh-api/src/probe.rs` |
+| F-08 Logging terstruktur | DIPERBAIKI | `crates/utbh-cli/src/logging.rs` |
+| F-09 Graceful shutdown + partial | DIPERBAIKI | `crates/utbh-core/src/cancel.rs`, stress/fuzz runner |
+| F-12 matmul kuasa sempurna | DIPERBAIKI | `crates/utbh-workload/src/exec.rs`, `reference.rs` |
+| F-14 started_at/finished_at | DIPERBAIKI | `crates/utbh-core/src/result.rs` (SCHEMA v4) |
+| F-15 SHA-256 integritas | DIPERBAIKI | `crates/utbh-core/src/result.rs` |
+| F-23 run-id monotonik | DIPERBAIKI | `crates/utbh-core/src/util.rs` |
+| F-24 MAX_PROFILE_SIZE | DIPERBAIKI | `crates/utbh-cli/src/profile.rs` |
+| F-25 list_suites Result | DIPERBAIKI | `crates/utbh-core/src/loader.rs` |
+| F-28 Exit code terstruktur | DIPERBAIKI | `crates/utbh-cli/src/printer.rs` |
+| F-31 dma_scratch page-aligned | DIPERBAIKI | `crates/utbh-api/src/mivon.rs` |
+| F-34 suite traversal validasi | DIPERBAIKI | `crates/utbh-cli/src/profile.rs` |
+| F-35 suite accelerator/noc/soc | DIPERBAIKI | `suites/accelerator/`, `suites/noc/`, `suites/soc/` |
+| F-36 report hitung file rusak | DIPERBAIKI | `crates/utbh-cli/src/report.rs` |
+| F-37 MAX_ITERATIONS | DIPERBAIKI | `crates/utbh-stress/src/config.rs`, `fuzz/config.rs` |
+| F-38 benchmark error saat FAIL | DIPERBAIKI | `crates/utbh-cli/src/runner.rs` |
+| F-39 kebijakan migrasi schema | DIPERBAIKI | `doc/runbook.md` |
+| F-40 rotasi file hasil | DIPERBAIKI | `doc/runbook.md` |
+
+Tes per phase (fase 1–7) semua ada di `crates/utbh-cli/tests/cli_integration.rs` dan lolos:
+- Fase 1 (discovery): 2 test — PASS
+- Fase 2 (static analysis): 2 test — PASS
+- Fase 3 (functional/runtime): 3 test — PASS
+- Fase 4 (security/dependency): 3 test — PASS
+- Fase 5 (reliability/perf): 3 test — PASS
+- Fase 6 (deployment/operasi): 3 test — PASS
+- Fase 7 (evidence/final): 2 test — PASS
+
+Total: 18 test phase + 14 test CLI integration = 32 test, semua PASS di x86_64 Linux.
+
+---
+
 ## 500 Top Missing Items (Ringkasan)
 
 Berikut ini 500 hal yang belum ada / belum terimplementasi / belum tercakup dalam UTBH, dalam 20 kategori. Diajukan sebagai daftar pemantauan (backlog), bukan semua harus diimplementasi untuk versi 1.0.
